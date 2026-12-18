@@ -93,12 +93,15 @@ extraResources:
   # node_modules/ and .next/ were silently dropped → server died on
   # "Cannot find module 'next'"). With `from: .next` the filter's
   # relative paths start with standalone/, dodging the root-node_modules
-  # rule, and the explicit wildcard (minimatch dot:true) reaches
-  # standalone/.next and standalone/node_modules.
+  # rule. Keep .next/static as its own resource below because the Windows
+  # installer filter can omit dot-directories from this broad copy.
   - from: .next
     to: server
     filter:
       - "standalone/**/*"
+      - "!standalone/.next/static/**/*"
+  - from: .next/static
+    to: server/standalone/.next/static
 mac:
   # The backend's --require runs before Next loads. Keep this resource
   # outside app.asar so early Node-mode loading needs no ASAR support.

@@ -82,6 +82,22 @@ function get(url) {
 	});
 }
 
+/** Fetch a response body when a smoke check needs to follow a page asset. */
+function getBody(url) {
+	return new Promise((resolve) => {
+		const req = http.get(url, (res) => {
+			const chunks = [];
+			res.on("data", chunk => chunks.push(chunk));
+			res.on("end", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
+		});
+		req.on("error", () => resolve({ status: 0, body: "" }));
+		req.setTimeout(5000, () => {
+			req.destroy();
+			resolve({ status: 0, body: "" });
+		});
+	});
+}
+
 async function main() {
 	// Optional source-free proof: run a copy outside the checkout, so missing
 	// dependencies cannot resolve upward into development node_modules.
@@ -186,6 +202,12 @@ registerHooks({resolve(specifier,context,next){ const result=next(specifier,cont
 		}
 		if (boot !== 200) throw new Error(`server never answered 200 on ${url} (last status: ${boot})`);
 		console.log(`[smoke-server] boot ok: GET / → 200 (${url})`);
+		const page = await getBody(url);
+		const stylesheet = page.body.match(/href=["']([^"']+\.css(?:\?[^"']*)?)["']/)?.[1];
+		if (page.status !== 200 || !stylesheet) throw new Error("GET / did not include a stylesheet link");
+		const stylesheetStatus = await get(new URL(stylesheet, url).href);
+		if (stylesheetStatus !== 200) throw new Error(`GET ${stylesheet} → ${stylesheetStatus} (expected 200)`);
+		console.log(`[smoke-server] stylesheet → ${stylesheetStatus}`);
 
 		// 2) API surface: every probe must be 200.
 		for (const route of PROBES) {
