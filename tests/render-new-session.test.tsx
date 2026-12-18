@@ -119,7 +119,7 @@ describe("DraftShell — the sessionless surface", () => {
 		// No CTA by default: a configured surface stays quiet.
 		assert.ok(!html.includes('data-testid="setup-cta"'));
 		// The same empty state a fresh chat shows.
-		assert.ok(html.includes("The teacher will open by probing what you already know."));
+		assert.ok(html.includes("老师会先了解你对这个主题已有多少认识。"));
 		// The pointer-events pattern (953b22b): the wrapper stays inert…
 		assert.ok(html.includes("pointer-events-none"));
 		// …and the blob re-enables it.
@@ -142,7 +142,7 @@ describe("DraftShell — the sessionless surface", () => {
 		);
 		// The same affordance home carries, above the draft shell's blob.
 		assert.ok(html.includes('data-testid="setup-cta"'));
-		assert.match(html, />Set up your models<\/button>/);
+		assert.match(html, />配置模型<\/button>/);
 		assert.doesNotMatch(html, /chats start after/);
 		// Above the composer: the CTA's markup precedes the blob's.
 		const cta = html.indexOf('data-testid="setup-cta"');
@@ -173,7 +173,7 @@ describe("the practice draft (?mode=practice, 2026-10-04)", () => {
 				mode="practice"
 			/>,
 		);
-		assert.match(html, /New practice session/);
+		assert.match(html, /新建练习会话/);
 		assert.ok(html.includes("Describe what you want to practice, or bring your own problem."));
 		assert.match(html, /What do you want to practice\?/);
 	});

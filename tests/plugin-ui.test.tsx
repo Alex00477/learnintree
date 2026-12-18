@@ -45,7 +45,7 @@ describe("controlled plugin tree integration", () => {
 		const calls: string[] = [];
 		const row = (key: string, version: string): PluginTreeRow => ({ key, content: key,
 			selection: { label: `Select ${key}`, checked: false, onChange: next => { calls.push(`${key}:${version}:${next}`); } },
-			disclosure: { label: `Expand ${key}`, expanded: true, onChange: next => { calls.push(`expand:${key}:${version}:${next}`); } },
+			disclosure: { label: `展开 ${key}`, expanded: true, onChange: next => { calls.push(`expand:${key}:${version}:${next}`); } },
 		});
 		const rows = (version: string, keys: string[]): PluginTreeRow[] => [{ key: "parent", content: "Parent", children: keys.map(key => row(key, version)) }];
 		try {
@@ -94,7 +94,7 @@ describe("controlled plugin tree integration", () => {
 		const store = createPluginUiStore(), scope = new AbortController();
 		const ui = store.createUi({ signal: scope.signal }), target = document.querySelector<HTMLElement>("#target")!;
 		target.textContent = "caller-owned";
-		const valid: PluginTreeProps = { label: "Files", rows: [{ key: "one", content: "One" }] };
+		const valid: PluginTreeProps = { label: "文件", rows: [{ key: "one", content: "One" }] };
 		const duplicate = [{ key: "same", content: "One" }, { key: "same", content: "Two" }];
 		try {
 			assert.throws(() => ui.mountTree(target, { ...valid, rows: duplicate }, { signal: scope.signal }), TypeError);
@@ -120,7 +120,7 @@ describe("controlled plugin tree integration", () => {
 			return new Promise<() => void>(resolve => { finish = resolve; });
 		} };
 		const parent = (expanded: boolean): PluginTreeRow => ({ key: "parent", content: "Parent", children: [child],
-			disclosure: { label: "Expand parent", expanded, onChange() {} } });
+			disclosure: { label: "展开 parent", expanded, onChange() {} } });
 		const other: PluginTreeRow = { key: "other", content: "Other" };
 		let handle!: PluginWidgetHandle<PluginTreeProps>;
 		try {
@@ -152,7 +152,7 @@ describe("controlled plugin UI", () => {
 			await act(async () => {
 				root.render(<React.StrictMode><PluginUiHost store={store} /></React.StrictMode>);
 				for (const size of ["default", "xs", "sm", "lg"] as const) ui.mountButton(target, { label: "Run", icon, size, onClick() {} }, { signal: scope.signal });
-				ui.mountButton(target, { label: "Settings", icon, iconOnly: true, size: "icon-sm", title: "Open settings", onClick() {} }, { signal: scope.signal });
+				ui.mountButton(target, { label: "设置", icon, iconOnly: true, size: "icon-sm", title: "展开 settings", onClick() {} }, { signal: scope.signal });
 				ui.mountButton(target, { label: "Still visible", size: "icon", onClick() {} }, { signal: scope.signal });
 			});
 			const buttons = [...target.querySelectorAll("button")];
@@ -164,7 +164,7 @@ describe("controlled plugin UI", () => {
 				assert.ok(button.className.includes("[data-slot=button-icon]"), "native icon padding also recognizes the host icon wrapper");
 			}
 			const gear = buttons[4]!;
-			assert.equal(gear.getAttribute("aria-label"), "Settings"); assert.equal(gear.getAttribute("title"), "Open settings");
+			assert.equal(gear.getAttribute("aria-label"), "设置"); assert.equal(gear.getAttribute("title"), "展开 settings");
 			assert.equal(gear.dataset.size, "icon-sm"); assert.equal(gear.childNodes.length, 1, "no visible label in icon-only mode");
 			assert.equal(gear.firstElementChild!.getAttribute("aria-hidden"), "true");
 			assert.equal(buttons[5]!.textContent, "Still visible", "icon size alone never hides a legacy label");
@@ -191,8 +191,8 @@ describe("controlled plugin UI", () => {
 		try {
 			await act(async () => { root.render(<PluginUiHost store={store} />); handle = ui.mountButton(target, { label: "Run", icon, onClick() { first++; } }, { signal: scope.signal }); });
 			const button = target.querySelector("button")!, held = store.getSnapshot()[0]!.props as PluginButtonProps;
-			await act(async () => { handle.update({ label: "Settings", iconOnly: true, size: "icon-sm", disabled: true, onClick() { latest++; } }); });
-			assert.equal(target.querySelector("button"), button); assert.equal(button.getAttribute("aria-label"), "Settings");
+			await act(async () => { handle.update({ label: "设置", iconOnly: true, size: "icon-sm", disabled: true, onClick() { latest++; } }); });
+			assert.equal(target.querySelector("button"), button); assert.equal(button.getAttribute("aria-label"), "设置");
 			assert.equal(button.hasAttribute("disabled"), true); assert.equal(button.hasAttribute("title"), false, "no implicit tooltip change");
 			await act(async () => { button.dispatchEvent(new dom.window.Event("click", { bubbles: true })); });
 			assert.equal(latest, 0);
@@ -285,10 +285,10 @@ describe("controlled plugin UI", () => {
 		try {
 			await act(async () => {
 				root.render(<PluginUiHost store={store} />);
-				ui.openDialog({ title: "Plugin dialog", content: (target, mountedSignal) => { signal = mountedSignal; target.textContent = "Plugin content"; return new Promise((done) => { resolve = done; }); } }, { signal: scope.signal });
+				ui.openDialog({ title: "插件 dialog", content: (target, mountedSignal) => { signal = mountedSignal; target.textContent = "插件 content"; return new Promise((done) => { resolve = done; }); } }, { signal: scope.signal });
 			});
 			assert.equal(document.querySelector('[role="dialog"]')?.getAttribute("aria-modal"), "true");
-			assert.ok(document.body.textContent?.includes("Plugin content")); assert.equal(signal.aborted, false);
+			assert.ok(document.body.textContent?.includes("插件 content")); assert.equal(signal.aborted, false);
 			await act(async () => { scope.abort(); });
 			assert.equal(signal.aborted, true); assert.equal(document.querySelector('[role="dialog"]'), null);
 			await act(async () => { resolve(() => { cleaned++; }); });
@@ -306,16 +306,16 @@ describe("controlled plugin UI", () => {
 				root.render(<PluginUiHost store={store} />);
 				handle = ui.openDialog({ title: "Accessible dialog name", content(container) {
 					mounted++;
-					const heading = document.createElement("h2"); heading.textContent = "Plugin-owned heading";
+					const heading = document.createElement("h2"); heading.textContent = "插件-owned heading";
 					container.append(heading);
 				} }, { signal: scope.signal });
 			});
 			const dialog = document.querySelector('[role="dialog"]')!;
 			const frame = document.querySelector<HTMLElement>("[data-plugin-ui-dialog]")!;
 			const scroller = frame.querySelector<HTMLElement>("[data-plugin-ui-dialog-scroll]")!;
-			const close = frame.querySelector<HTMLElement>('button[aria-label="Close dialog"]')!;
+			const close = frame.querySelector<HTMLElement>('button[aria-label="关闭对话框"]')!;
 			assert.equal(dialog.getAttribute("aria-label"), "Accessible dialog name");
-			assert.deepEqual([...frame.querySelectorAll("h2")].map(heading => heading.textContent), ["Plugin-owned heading"]);
+			assert.deepEqual([...frame.querySelectorAll("h2")].map(heading => heading.textContent), ["插件-owned heading"]);
 			assert.equal(document.activeElement, frame.querySelector("h2"), "plugin heading remains the initial-focus fallback");
 			assert.equal(frame.querySelector("header"), null);
 			assert.match(frame.className, /overflow-hidden/); assert.doesNotMatch(frame.className, /overflow-y-auto|p-5/);
@@ -413,7 +413,7 @@ describe("controlled plugin UI", () => {
 		const html = renderToStaticMarkup(<PluginComposer value="" onChange={() => {}} onSend={() => {}} />);
 		assert.match(html, /data-testid="composer"/);
 		assert.match(html, /Message…/);
-		assert.doesNotMatch(html, /data-file-path-input|data-file-path-default|Next problem|Ask, answer|Usage/);
+		assert.doesNotMatch(html, /data-file-path-input|data-file-path-default|下一题|Ask, answer|用量/);
 	});
 
 	it("shared model/thinking triggers own their canonical chrome typography", () => {
@@ -442,15 +442,15 @@ describe("controlled plugin UI", () => {
 		for (const selector of ["[data-testid=plugin-dictation-control]", "[data-plugin-model-picker]", "[data-plugin-thinking-picker]"]) assert.ok(controls.querySelector(selector), selector);
 		for (const token of ["font-ui", "text-xs", "text-muted-foreground", "pt-2"]) assert.ok(controls.classList.contains(token), token);
 		assert.equal(controls.querySelector('[data-testid="composer"]'), null);
-		assert.ok(document.querySelector('button[aria-label="Send"]')!.hasAttribute("disabled"));
-		assert.doesNotMatch(html, /data-file-path-input|data-file-path-default|Next problem|Usage/);
+		assert.ok(document.querySelector('button[aria-label="发送"]')!.hasAttribute("disabled"));
+		assert.doesNotMatch(html, /data-file-path-input|data-file-path-default|下一题|用量/);
 	});
 
 	it("schema rows reuse the shared settings controls with controlled values", () => {
 		const html = renderToStaticMarkup(<PluginSettingsRows schema={{ rows: [
-			{ key: "enabled", label: "Enabled", type: "toggle", value: true, onChange() {} },
+			{ key: "enabled", label: "已启用", type: "toggle", value: true, onChange() {} },
 			{ key: "count", label: "Count", type: "number", value: 4, min: 1, max: 10, onChange() {} },
-			{ key: "mode", label: "Mode", type: "dropdown", value: "a", options: [{ value: "a", label: "Alpha" }], onChange() {} },
+			{ key: "mode", label: "模式", type: "dropdown", value: "a", options: [{ value: "a", label: "Alpha" }], onChange() {} },
 			{ key: "size", label: "Size", type: "slider", value: 2, min: 0, max: 3, onChange() {} },
 		] }} />);
 		assert.match(html, /role="switch"/); assert.match(html, /aria-checked="true"/);

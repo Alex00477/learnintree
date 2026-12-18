@@ -56,7 +56,7 @@ function activeProblemRecord(): LhMessage[] {
 		role: "toolResult",
 		toolCallId: "call_p1",
 		toolName: PRACTICE_PROBLEM_TOOL,
-		content: [{ type: "text", text: "Problem posed — the turn ends here…" }],
+		content: [{ type: "text", text: "题目 posed — the turn ends here…" }],
 		details: null,
 		isError: false,
 		timestamp: 2,
@@ -94,7 +94,7 @@ describe("the practice tool gating law", () => {
 		const result = await problemTool(createPracticeGate(ctxOf([]))).execute("call_x", PROBLEM_INPUT as never);
 		assert.equal(result.isError, undefined);
 		assert.equal(result.terminate, true);
-		assert.match((result.content[0] as { text: string }).text, /Problem posed/);
+		assert.match((result.content[0] as { text: string }).text, /题目 posed/);
 	});
 
 	it("problem is REJECTED while a problem is active (conclude first)", async () => {
@@ -181,7 +181,7 @@ describe("persistent practice nudges", () => {
 	const normalizeWhitespace = (text: string) => text.replace(/\s+/g, " ").trim();
 	const approvedParagraphs = [
 		"- When a nudge does not land, reassess where the learner is stuck and offer only the next necessary piece of information. Do not jump to the full solution. Tentative answers, questions, and thinking aloud remain work in progress.",
-		"**On a wrong answer**, state the verdict plainly and localize the first break without giving the correction. Give the smallest nudge that lets the learner make the next move, then wait. If that nudge does not land, give another minimal nudge based on the new thinking. A failed attempt is never a reason to reveal the correction or conclude the problem. Continue until the learner finds and completes the correct solution.",
+		"**On a wrong answer**, state the verdict plainly and localize the first break without giving the correction. Give the smallest nudge that lets the learner make the next move, then wait. If that nudge does not land, give another minimal nudge based on the new thinking. A failed attempt is never a reason to reveal the correction or conclude the problem. 继续 until the learner finds and completes the correct solution.",
 		"Conclude when the learner has solved the problem correctly or explicitly asks to end it. Do not infer permission to end it from mistakes, elapsed time, the number of attempts, frustration, or an apparent inability to proceed.",
 	];
 
@@ -223,7 +223,7 @@ describe("persistent practice nudges", () => {
 	});
 
 	it("preserves the approved misconception introduction without an affirmative one-line repair cap", () => {
-		const approvedIntroduction = "- **Not a teaching session.** You will find misconceptions. Address them with minimal, surgical nudges, over as many exchanges as needed. A practice session that drifts into re-teaching has stopped practicing.";
+		const approvedIntroduction = "- **Not a teaching session.** 你 will find misconceptions. Address them with minimal, surgical nudges, over as many exchanges as needed. A practice session that drifts into re-teaching has stopped practicing.";
 		for (const text of [doctrine, composeInstructions("practice")]) {
 			const normalized = normalizeWhitespace(text);
 			assert.ok(normalized.includes(approvedIntroduction), "preserve the exact approved introduction and the rest of the not-teaching bullet");
@@ -267,7 +267,7 @@ describe("practice prompt composition (own directory + the formatting appendix)"
 		const prompt = composeInstructions("practice");
 		// The base's voice section and the doctrine's spine are present…
 		assert.match(prompt, /Everything in this section deletes a default/);
-		assert.match(prompt, /You run practice sessions\./);
+		assert.match(prompt, /你 run practice sessions\./);
 		assert.match(prompt, /## Standing prohibitions/);
 		// …and nothing from the teaching system prompt or shared fragments.
 		assert.doesNotMatch(prompt, /install understanding/);

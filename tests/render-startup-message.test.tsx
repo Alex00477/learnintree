@@ -10,7 +10,7 @@ import { StartupMessage, StartupMessageBody, type StartupMessageOffer } from "..
 import { CatalogReadmeMarkdown, PassiveMarkdown } from "../components/passive-markdown.tsx";
 import { installModalDom } from "./modal-dom.ts";
 
-const message = { id: "new-message", title: "An update", publishedAt: "2026-11-13T01:01:00Z", bodyMarkdown: "Some **formatted** text." };
+const message = { id: "new-message", title: "更新", publishedAt: "2026-11-13T01:01:00Z", bodyMarkdown: "Some **formatted** text." };
 let root: Root | undefined, restore: (() => void) | undefined;
 function fixture({ dismissSaved = true } = {}) {
 	const dom = parseHTML("<html><head></head><body><div id='root'></div></body></html>");
@@ -74,7 +74,7 @@ for (const method of ["button", "header button", "escape", "backdrop"]) it(`show
 	assert.deepEqual(f.dismissals, [], "showing does not count as dismissal");
 	if (method === "button") await act(async () => dialog()?.querySelector<HTMLButtonElement>("footer button")?.click());
 	else if (method === "header button") {
-		const close = dialog()?.querySelector<HTMLButtonElement>('header button[aria-label="Close announcement"]');
+		const close = dialog()?.querySelector<HTMLButtonElement>('header button[aria-label="关闭公告"]');
 		assert.ok(close);
 		await act(async () => close.click());
 	} else if (method === "escape") await f.escape();

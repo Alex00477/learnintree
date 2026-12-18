@@ -5,7 +5,7 @@ import { folderDeleteCopy } from "../components/delete-session-dialog.tsx";
 
 it("branch rows use a stable parent-aware title and plan/practice color", () => {
 	const branch = { parentChatId: "lesson", rootChatId: "lesson", kind: "explanation" as const, createdAt: "now" };
-	assert.equal(branchTitle(1, "Why does this step work?"), "分支 1 · Why does this step work?");
+	assert.equal(branchTitle(1, "为什么 does this step work?"), "分支 1 · 为什么 does this step work?");
 	assert.equal(branchColorOf(branch, false), "black");
 	assert.equal(branchColorOf(branch, true), "green");
 	assert.equal(branchColorOf({ ...branch, kind: "practice" }, false), "blue");

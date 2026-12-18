@@ -93,6 +93,6 @@ test("a saved CLI background job is refused before model execution while opt-in 
 	assert.equal(calls, 0);
 	const refused = jobStore.getJob(job.id)!;
 	assert.equal(refused.status, "error");
-	assert.match(JSON.stringify(refused.result), /Enable and set it up in Settings/);
-	assert(!JSON.stringify(refused.result).includes("add one in Settings → Keys"));
+	assert.match(JSON.stringify(refused.result), /启用 and set it up in 设置/);
+	assert(!JSON.stringify(refused.result).includes("add one in 设置 → Keys"));
 });

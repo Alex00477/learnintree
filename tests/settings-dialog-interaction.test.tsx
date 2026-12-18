@@ -107,7 +107,7 @@ it("Settings remains painted, mounted and stateful beneath a child; one Escape r
 });
 
 for (const outcome of ["blocked", "handled-without-close", "pending"] as const) {
-	it(`return-to Settings stops at ${outcome} without retargeting or queued navigation`, async () => {
+	it(`return-to 设置 stops at ${outcome} without retargeting or queued navigation`, async () => {
 		const f = fixture(); await f.mount(); await f.open(); await f.child("guarded"); f.outcome(outcome);
 		const frame = byTest("settings-dialog");
 		await f.open("agent");

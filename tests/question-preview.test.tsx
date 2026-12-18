@@ -149,7 +149,7 @@ describe("collapsed question inline preview", () => {
 			assert.equal(document.querySelectorAll("a, [data-testid=md-copy], pre").length, 0);
 			assert.ok(document.body.textContent.includes("the docs"));
 			assert.ok(!document.body.textContent.includes("BLOCK"));
-			assert.ok(document.body.textContent.includes(variant === "reveal" ? "Open" : "Answer"));
+			assert.ok(document.body.textContent.includes(variant === "reveal" ? "展开" : "回答"));
 		}
 	});
 
@@ -322,7 +322,7 @@ describe("probe conclusion Markdown", () => {
 			for (const css of ["my-3", "overflow-hidden", "rounded-xl", "border", "bg-card/60"]) assert.ok(card.classList.contains(css));
 			assert.ok(!card.classList.contains("bg-background/60"), "keep the original card color, not the page background");
 			const summary = card.querySelector("summary")!;
-			assert.match(summary.textContent, /Probe assessment/);
+			assert.match(summary.textContent, /学习摸底/);
 			assert.ok(summary.textContent.includes(`${count} strand${count === 1 ? "" : "s"}`));
 			assert.ok(!summary.textContent.includes("·") && !summary.textContent.includes("BODY"));
 			assert.ok(summary.classList.contains("hover:bg-accent/40"));
@@ -391,7 +391,7 @@ describe("probe conclusion Markdown", () => {
 	it("never puts refusal, rejected-input or partial-input notes behind a disclosure", () => {
 		const rejected = { assessment: { strands: [{ strand: "REJECTED_INPUT", assessment: "REJECTED_INPUT" }] } };
 		for (const part of [
-			{ state: "output-available", input: rejected, output: { ok: false, error: "Retry `literal`" } },
+			{ state: "output-available", input: rejected, output: { ok: false, error: "重试 `literal`" } },
 			{ state: "output-error", input: rejected },
 			{ state: "input-streaming", input: { assessment: { summary: "PARTIAL_INPUT" } } },
 		]) {
@@ -417,7 +417,7 @@ describe("probe conclusion Markdown", () => {
 	});
 
 	it("keeps retry bookkeeping plain even when it contains Markdown or math", () => {
-		const document = dom(<ProbeDoneCard part={{ output: { ok: false, error: "Retry `$x$` and **literal**" } }} />);
+		const document = dom(<ProbeDoneCard part={{ output: { ok: false, error: "重试 `$x$` and **literal**" } }} />);
 		assert.equal(document.querySelectorAll(".katex, code, strong").length, 0);
 		assert.ok(document.body.textContent.includes("`$x$`"));
 	});

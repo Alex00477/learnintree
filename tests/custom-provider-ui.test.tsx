@@ -31,7 +31,7 @@ async function selectMode(value: string) {
 }
 afterEach(async () => { await act(async () => root?.unmount()); host?.remove(); root = undefined; host = undefined; globalThis.fetch = originalFetch; });
 for (const setup of [false, true]) {
-	test(`${setup ? "Setup" : "Settings"} hides key input in Keyless and reveals it only in API key mode`, async () => {
+	test(`${setup ? "Setup" : "设置"} hides key input in 无需密钥 and reveals it only in API 密钥 mode`, async () => {
 		await mount(setup);
 		assert.equal(document.querySelector('[data-testid="custom-key-input"]'), null);
 		await selectMode("apiKey"); assert.equal(element("custom-key-input").getAttribute("type"), "password");
@@ -42,8 +42,8 @@ for (const setup of [false, true]) {
 test("model controls use approved effort labels, right-align Save limits, and group help below", async () => {
 	await mount();
 	const select = element("custom-pin-reasoning-fixture-model");
-	assert.equal(select.getAttribute("aria-label"), "fixture-model reasoning effort support");
-	assert.deepEqual(Array.from(select.children).map(option => option.textContent), ["Reasoning effort: Use reported", "Reasoning effort: Supported", "Reasoning effort: Not supported"]);
+	assert.equal(select.getAttribute("aria-label"), "fixture-model 支持的推理强度");
+	assert.deepEqual(Array.from(select.children).map(option => option.textContent), ["推理强度：使用服务端报告值", "推理强度：支持", "推理强度：不支持"]);
 	assert.deepEqual(Array.from(select.children).map(option => option.getAttribute("value")), ["", "on", "off"], "capability values unchanged");
 	const save = element("custom-pins-save"); assert.ok(save.classList.contains("ml-auto")); assert.equal(save.parentElement!.lastElementChild, save);
 	const help = element("custom-help"); assert.equal(element("custom-budget-help").parentElement, help); assert.equal(element("custom-reasoning-help").parentElement, help);

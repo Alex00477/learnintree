@@ -15,7 +15,7 @@ let dispose: (() => Promise<void>) | undefined;
 let restore: (() => void) | undefined;
 const byTest = (id: string) => document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!;
 const trigger = () => byTest("dictation-language");
-const input = () => document.querySelector<HTMLInputElement>('input[aria-label="Search dictation languages"]')!;
+const input = () => document.querySelector<HTMLInputElement>('input[aria-label="搜索 dictation languages"]')!;
 const menu = () => document.querySelector('[data-testid="dictation-language-menu"]');
 const click = async (element: HTMLElement) => { assert(element); await act(async () => { element.click(); }); };
 async function key(element: HTMLElement, value: string) {
@@ -223,7 +223,7 @@ test("capture locks the row and dismisses an open language menu until capture en
 	assert(menu());
 });
 
-for (const source of ["none", "file", "env"] as const) test(`Language is below the full key row for ${source}-owned keys, including editing`, async () => {
+for (const source of ["none", "file", "env"] as const) test(`语言 is below the full key row for ${source}-owned keys, including editing`, async () => {
 	const f = await fixture();
 	f.state.keys = [{
 		id: "DEEPGRAM_API_KEY", info: AUTH_KEYS.find((key) => key.id === "DEEPGRAM_API_KEY")!,
@@ -237,10 +237,10 @@ for (const source of ["none", "file", "env"] as const) test(`Language is below t
 	assert.equal(rows[0]!.getAttribute("data-testid"), "key-deepgram_api_key");
 	assert.equal(rows[1]!.getAttribute("data-testid"), "row-dictation-language");
 	assert.equal(rows[2]!.getAttribute("data-testid"), "dictation-setup-hint");
-	assert.equal(byTest("dictation-setup-hint").textContent, "Create a Deepgram API key with the Member role or higher, then add it above.");
+	assert.equal(byTest("dictation-setup-hint").textContent, "创建一个 Deepgram API 密钥 并授予 Member（成员）或更高权限，然后在上方添加密钥。");
 	assert.match(byTest("dictation-setup-hint").className, /text-muted-foreground/);
 	assert.equal(byTest("dictation-setup-hint").querySelector("a")!.href, "https://console.deepgram.com/");
-	assert.equal(byTest("dictation-setup-hint").querySelector("a")!.textContent, "Deepgram API key");
+	assert.equal(byTest("dictation-setup-hint").querySelector("a")!.textContent, "Deepgram API 密钥");
 	assert.equal(byTest("dictation-setup-hint").querySelectorAll("a").length, 1);
 	assert.match(rows[1]!.querySelector(".font-prose")!.className, /text-\(length:--lh-prose-size\)/);
 	assert.equal(trigger().disabled, false, "language is independent of key ownership");
@@ -258,13 +258,13 @@ for (const source of ["none", "file", "env"] as const) test(`Language is below t
 test("the shared model menu preserves ranking, provider identity, keyboard clamping, and row content", async () => {
 	const f = await fixture();
 	const model = (id: string, provider: string): ModelCatalogEntry => ({
-		id, provider, name: `Model ${id}`, contextWindow: 32000, maxTokens: 4096,
+		id, provider, name: `模型 ${id}`, contextWindow: 32000, maxTokens: 4096,
 		cost: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 },
 		input: ["text"], reasoning: false, supportedLevels: [],
 	});
 	const models = [model("beta", "p1"), model("alpha", "p1"), model("alpha", "p2")];
 	const picked: ModelCatalogEntry[] = [];
-	await f.render(<ModelMenuList models={models} effectiveId="alpha" effectiveProvider="p2" onPick={(m) => picked.push(m)} footer="Model footer" />);
+	await f.render(<ModelMenuList models={models} effectiveId="alpha" effectiveProvider="p2" onPick={(m) => picked.push(m)} footer="模型 footer" />);
 	const modelInput = document.querySelector<HTMLInputElement>('[data-testid="model-search"]')!;
 	const options = () => [...document.querySelectorAll<HTMLButtonElement>('[data-testid="model-list"] button')];
 	assert.equal(document.activeElement, modelInput);
@@ -274,7 +274,7 @@ test("the shared model menu preserves ranking, provider identity, keyboard clamp
 	assert.ok(options()[1]!.className.includes("bg-muted/60"));
 	assert.match(options()[0]!.textContent!, /\$1\.00\/\$2\.00/);
 	assert.match(options()[0]!.textContent!, /32k/);
-	assert.match(document.body.textContent!, /Model footer/);
+	assert.match(document.body.textContent!, /模型 footer/);
 	await key(modelInput, "Enter");
 	assert.equal(picked[0], models[1], "Enter without walking selects the first ranked result");
 	await key(modelInput, "ArrowUp");

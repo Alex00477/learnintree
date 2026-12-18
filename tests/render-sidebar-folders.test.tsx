@@ -42,7 +42,7 @@ it("the folder Delete reuses the session dialog's surface with plural wording", 
 	const html = renderToStaticMarkup(<DeleteSessionBody chat={{ id: "f1", title: "Physics" }} copy={copy} busy={false}
 		failure={null} onClose={() => {}} onRun={() => {}} />);
 	assert.match(html, /data-testid="delete-folder-dialog"/);
-	assert.match(html, /Delete folder\?/);
+	assert.match(html, /删除文件夹\?/);
 	assert.match(html, />Physics</);
 	assert.match(html, /the 3 sessions and 1 subfolder inside/);
 	assert.match(html, /2 imported notes files inside move to the top level\./);

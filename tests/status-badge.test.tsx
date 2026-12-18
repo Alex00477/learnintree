@@ -135,7 +135,7 @@ for (const [outcome, label, color] of [
 	it(`ConcludeCard preserves the ${outcome} badge and surrounding content`, () => {
 		const html = conclude(outcome);
 		assertAppearance(badgeFrom(html), label, color);
-		assert.match(html, /Concluded/);
+		assert.match(html, /已完成/);
 		assert.match(html, /Verdict fixture/);
 		assert.match(html, /Reveal fixture/);
 	});
@@ -143,9 +143,9 @@ for (const [outcome, label, color] of [
 
 it("ConcludeCard preserves dismissal as one muted line without badge, verdict or reveal", () => {
 	const html = conclude("dismissed");
-	assert.match(html, /Problem dismissed\./);
+	assert.match(html, /题目 dismissed\./);
 	assert.equal(parseHTML(html).document.querySelector(badgeSelector), null);
-	assert.doesNotMatch(html, /Verdict fixture|Reveal fixture|Concluded/);
+	assert.doesNotMatch(html, /Verdict fixture|Reveal fixture|已完成/);
 });
 
 it("ConcludeCard keeps absent and unknown outcomes free of badges", () => {

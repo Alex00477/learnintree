@@ -17,7 +17,7 @@ describe("AbortTurnBody", () => {
 		assert.ok(html.includes('data-testid="abort-turn-dialog"'));
 		assert.match(html, /Abort this turn\?/);
 		assert.match(html, /The partial answer stays in the transcript\./);
-		assert.match(html, /Cancel/);
+		assert.match(html, /取消/);
 		assert.match(html, /Abort/);
 	});
 
@@ -25,9 +25,9 @@ describe("AbortTurnBody", () => {
 		const html = renderToStaticMarkup(
 			<AbortTurnBody mode="question" onClose={() => {}} onConfirm={() => {}} />,
 		);
-		assert.match(html, /Dismiss this question\?/);
+		assert.match(html, /关闭 this question\?/);
 		assert.match(html, /Skipped — the teacher moves on without it\./);
-		assert.match(html, /Dismiss/);
+		assert.match(html, /关闭/);
 		// the abort copy must not leak into the dismissal mode
 		assert.ok(!html.includes("Abort this turn"));
 	});

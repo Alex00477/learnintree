@@ -102,7 +102,7 @@ test("compatible release selection and listing reports work without a local cata
 	const report = new URL(communityListingReport(plugin!));
 	assert.equal(report.pathname, "/amosblomqvist/learnharness/issues/new");
 	assert.equal(report.searchParams.get("labels"), "community-plugin");
-	assert.match(report.searchParams.get("body")!, /Plugin ID: fixture-plugin\nSource: https:\/\/github.com\/example\/fixture-plugin/);
+	assert.match(report.searchParams.get("body")!, /插件 ID: fixture-plugin\nSource: https:\/\/github.com\/example\/fixture-plugin/);
 	assert.throws(() => parseCommunityFeed({ schemaVersion: 1, plugins: [{ ...listing, repository: "../bad" }] }));
 	assert.throws(() => parseCommunityFeed({ schemaVersion: 1, plugins: [listing, listing] }));
 	assert.throws(() => parseCommunityFeed({ schemaVersion: 1, plugins: [{ ...listing, id: coreIds[0] }] }, coreIds));
@@ -380,7 +380,7 @@ test("browse, install, update and restart do not execute a downloaded build befo
 	const result = await f.install("Update"); assert.equal(result.status, 200); assert.deepEqual(await result.json(), { restartRequired: true });
 	assert.equal(fs.readFileSync(data, "utf8"), "preserved");
 	assert.equal(f.host.list().find(p => p.id === id)?.enabled, false);
-	await assert.rejects(f.host.setEnabled(id, true), /Restart required/);
+	await assert.rejects(f.host.setEnabled(id, true), /重启并安装 required/);
 	await f.restart(); assert.deepEqual(f.history, ["activate", "cleanup"]);
 	// A delisting cannot revoke a local build.
 	f.delist(); assert.equal((await f.browse()).body.offers.length, 0);
@@ -417,7 +417,7 @@ test("uninstall removes only an unchanged disabled catalog build; retained data 
 	await f.host.setEnabled(id, false);
 	assert.equal((await f.uninstall()).status, 200);
 	assert.deepEqual(await (await f.install()).json(), { restartRequired: true });
-	await assert.rejects(f.host.setEnabled(id, true), /Restart required/);
+	await assert.rejects(f.host.setEnabled(id, true), /重启并安装 required/);
 	await f.restart(); assert.equal(f.host.list().find(p => p.id === id)?.enabled, false);
 	assert.equal(fs.readFileSync(data, "utf8"), "preserved");
 	f.delist(); assert.equal((await f.uninstall()).status, 200, "delisting does not prevent local removal");

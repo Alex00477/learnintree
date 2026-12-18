@@ -74,7 +74,7 @@ it("native Research and PDF completion callers keep their captions and brief dis
 		},
 		{
 			marker: buildSubagentSteer({ id: "pdf-fixture", kind: "pdf", toolCallId: "pdf-call" }, {
-				path: "/fixture/example.pdf", question: "Fixture question", brief: "Synthetic PDF brief.", pagesRead: [1], pagesConsulted: [1],
+				path: "/fixture/example.pdf", question: "Fixture question", brief: "Synthetic PDF 阅读摘要.", pagesRead: [1], pagesConsulted: [1],
 			}),
 			testId: "pdf-complete-badge", caption: "PDFreading complete· read 1 pageview briefhide brief",
 		},
@@ -87,7 +87,7 @@ it("native Research and PDF completion callers keep their captions and brief dis
 		assert.equal(details.hasAttribute("open"), false);
 		const summary = details.querySelector("summary")!;
 		assert.equal(summary.textContent, caption);
-		assert.equal(summary.getAttribute("data-slot"), null, "Research/PDF keep their unwrapped, tooltip-free summaries");
+		assert.equal(summary.getAttribute("data-slot"), null, "研究/PDF keep their unwrapped, tooltip-free summaries");
 		assert.equal(details.firstElementChild, summary);
 		assert.ok(summary.querySelector(".lucide-check"));
 		assert.equal(summary.querySelector(".lucide-chevron-right"), null);

@@ -70,7 +70,7 @@ describe("explicit plugin chrome", () => {
 	it("missing-provider shells stay safe and core doors remain first", () => {
 		const html = renderToStaticMarkup(<PluginSidebarActions><button>Teaching</button><button>Practice</button></PluginSidebarActions>);
 		assert.ok(html.includes("grid-cols-1"));
-		assert.ok(html.indexOf("Teaching") < html.indexOf("Practice"));
+		assert.ok(html.indexOf("学习") < html.indexOf("练习"));
 		assert.equal(renderToStaticMarkup(<PluginTopBarActions context={session} />), "");
 	});
 
@@ -92,7 +92,7 @@ describe("explicit plugin chrome", () => {
 			assert.equal(f.document.body.textContent?.includes("No automatic view link"), false);
 			await act(async () => { context.placeAction({ id: "sidebar-four", actionId: "run", location: "sidebar" }); });
 			assert.ok(grid().className.includes("grid-cols-2"), "six total actions is two columns");
-			assert.deepEqual([...grid().querySelectorAll("button")].slice(0, 2).map(button => button.textContent), ["Teaching", "Practice"]);
+			assert.deepEqual([...grid().querySelectorAll("button")].slice(0, 2).map(button => button.textContent), ["学习", "练习"]);
 			await act(async () => { for (let i = 4; i < 10; i++) context.placeAction({ id: `sidebar-${i}`, actionId: "run", location: "sidebar" }); });
 			assert.equal(grid().querySelectorAll("button").length, 12);
 			assert.ok(grid().className.includes("max-h-[10.25rem]") && grid().className.includes("overflow-y-auto"));
@@ -105,17 +105,17 @@ describe("explicit plugin chrome", () => {
 			await f.click(sidebarAction); assert.equal(runs.length, 1);
 			await act(async () => { release(); });
 			assert.equal(sidebarAction.disabled, false);await f.resize(280);
-			const trigger = f.document.querySelector<HTMLButtonElement>('[aria-label="More plugin actions"]');
+			const trigger = f.document.querySelector<HTMLButtonElement>('[aria-label="更多插件操作"]');
 			assert.ok(trigger, "overflow trigger survives when the title consumes the available width");
 			await f.click(trigger);
-			assert.ok(f.document.querySelector('[data-testid="plugin-top-bar-menu"] [role="menu"][aria-label="More plugin actions"]'));
+			assert.ok(f.document.querySelector('[data-testid="plugin-top-bar-menu"] [role="menu"][aria-label="更多插件操作"]'));
 			assert.equal(f.document.querySelector('[data-testid="plugin-top-bar-menu"] [data-plugin-action="fixture/top"]')?.getAttribute("role"), "menuitem");
 			await f.click(f.document.querySelector<HTMLButtonElement>('[data-testid="plugin-top-bar-menu"] button')!);
 			assert.deepEqual(runs[1], session);
 			assert.equal(f.document.querySelector('[data-testid="plugin-top-bar-menu"]'), null);
 			await act(async () => { release(); });
 			await f.resize(900);
-			assert.equal(f.document.querySelector('[aria-label="More plugin actions"]'), null, "wide header restores inline action");
+			assert.equal(f.document.querySelector('[aria-label="更多插件操作"]'), null, "wide header restores inline action");
 		} finally { await f.close(); }
 	});
 });

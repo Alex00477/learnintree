@@ -88,7 +88,7 @@ describe("activity dock pure layer", () => {
 			status: "error",
 			activity: "failed",
 			// the runner composes the envelope's error verbatim (invariant tail)
-			error: "No OpenRouter key is set — add one in Settings → Keys",
+			error: "No OpenRouter key is set — add one in 设置 → Keys",
 		});
 		const blob = toBlobs({ jobs: [refused] })[0]!;
 		assert.equal(blob.activity, "needs a provider key");
@@ -183,7 +183,7 @@ describe("activity section render", () => {
 	it("renders the ALWAYS-PRESENT header when idle — empty means empty, nothing hides", () => {
 		const html = renderToStaticMarkup(<ActivitySection feed={{ jobs: [] }} />);
 		assert.match(html, /data-testid="activity-section"/);
-		assert.match(html, /Background agents/);
+		assert.match(html, /后台任务/);
 		assert.doesNotMatch(html, /activity-blob-(job|extraction)/, "no rows while idle");
 		assert.doesNotMatch(html, /activity-total-cost/, "the cost span is population, not decoration");
 	});
@@ -204,7 +204,7 @@ describe("activity section render", () => {
 		assert.match(html, /activity-blob-cost[^>]*>—</);
 		assert.match(html, /data-testid="activity-abort"/, "END on the blob face, popover-independent");
 		assert.match(html, /\bEnd\b/, "the explicit END button");
-		assert.match(html, /Background agents/);
+		assert.match(html, /后台任务/);
 		// Total cost: nothing priced → "—" in the header.
 		assert.match(html, /activity-total-cost[^>]*>—</);
 		// Truncation-reveals KEEP native title (tooltip wave mechanism rule):
@@ -300,14 +300,14 @@ describe("activity section render", () => {
 			const stop = dom.document.querySelector("[data-testid='activity-abort']")!;
 			assert.equal(face.contains(stop), false, "stop is a sibling control, never a nested button");
 			assert.equal(stop.getAttribute("type"), "button");
-			assert.match(stop.getAttribute("aria-label")!, /^End /);
+			assert.match(stop.getAttribute("aria-label")!, /^结束“ /);
 			await act(async () => { face.dispatchEvent(new dom.window.Event("click", { bubbles: true })); });
 			assert.equal(face.getAttribute("aria-expanded"), "true");
 			await act(async () => { stop.dispatchEvent(new dom.window.Event("click", { bubbles: true })); });
 			assert.deepEqual(calls, [request]);
 			assert.equal(face.getAttribute("aria-expanded"), "true", "stop must not collapse the disclosure");
 			assert.equal(stop.hasAttribute("disabled"), true, "pending cancellation disables duplicate clicks");
-			assert.match(dom.document.querySelector("[data-testid='activity-blob-detail']")!.textContent!, /Stopping…/);
+			assert.match(dom.document.querySelector("[data-testid='activity-blob-detail']")!.textContent!, /正在停止…/);
 			await act(async () => { finish(Response.json({ ok: true })); });
 			await act(async () => { root.render(<ActivitySection feed={{ jobs: [] }} />); });
 			assert.equal(dom.document.querySelector("[data-testid='activity-abort']"), null, "settled feed removes the control");

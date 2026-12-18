@@ -88,7 +88,7 @@ async function withFixture(run: (fixture: Fixture) => Promise<void>, onMount?: (
 				<SurfaceRegion target={token}>{state.nativeView && <NativeFocus />}</SurfaceRegion>
 			</div><div data-floating-chrome="" style={chromeStyle}>Floating page chrome</div></main>
 			{state.tooltipContainer && createPortal(<TooltipProvider><Tooltip open><TooltipTrigger>Owned hint trigger</TooltipTrigger><TooltipContent>Owned passive hint</TooltipContent></Tooltip></TooltipProvider>, state.tooltipContainer)}
-			<HostDialog open={state.settings} onClose={() => "blocked"} aria-label="Global Settings"><h2>Settings</h2><input data-settings-input="" /></HostDialog>
+			<HostDialog open={state.settings} onClose={() => "blocked"} aria-label="Global 设置"><h2>Settings</h2><input data-settings-input="" /></HostDialog>
 		</>;
 	}
 	const fixture: Fixture = {
@@ -204,13 +204,13 @@ for (const timing of ["before", "after"] as const) {
 		if (timing === "before") await f.render({ settings: true });
 		let signal!: AbortSignal;
 		const before = document.activeElement;
-		await f.openCurrent("Page-owned beneath Settings", (container, mountedSignal) => {
+		await f.openCurrent("Page-owned beneath 设置", (container, mountedSignal) => {
 			signal = mountedSignal; const input = document.createElement("input"); input.dataset.behindModal = ""; container.append(input);
 		});
 		if (timing === "after") await f.render({ settings: true });
 		else assert.equal(document.activeElement, before, "opening a late page surface cannot steal modal focus");
 		const modal = f.controller.getActiveModal()!;
-		const root = surface("Page-owned beneath Settings"), input = root.querySelector<HTMLElement>("input")!;
+		const root = surface("Page-owned beneath 设置"), input = root.querySelector<HTMLElement>("input")!;
 		const layer = f.controller.getSnapshot().find(candidate => candidate.rootRef.current === root)!;
 		assert.equal(f.controller.getTopLayer(), modal); assert.equal(f.controller.isElementEligible(input), false);
 		assert.notEqual(layer.ownerId, modal.id, "a modal opener does not confer modal ownership on the page surface");
@@ -287,7 +287,7 @@ it("surfaces share the exact session body/local paint stratum, leaving chrome an
 	assert.doesNotMatch(frame(root).className, /\bp-4\b/);
 	const scroller = root.querySelector("input")!.parentElement!.parentElement!;
 	assert.match(scroller.className, /overflow-y-auto/);
-	const close = root.querySelector('button[aria-label="Close"]')!;
+	const close = root.querySelector('button[aria-label="关闭"]')!;
 	assert.equal(close.parentElement, frame(root), "floating X is outside the content scroller");
 	assert.match(close.className, /absolute right-2 top-2/);
 	assert.equal(root.querySelector("[data-plugin-ui-widget]"), null);
@@ -460,7 +460,7 @@ it("entry honors explicit eligible focus, otherwise first editable field, plugin
 	assert.equal(document.activeElement?.hasAttribute("data-entry"), true);
 	await act(async () => two.dispose());
 	const three = await f.open("Heading only", container => {
-		const heading = document.createElement("h2"); heading.textContent = "Plugin heading"; container.append(heading);
+		const heading = document.createElement("h2"); heading.textContent = "插件 heading"; container.append(heading);
 	});
 	assert.equal(document.activeElement, surface("Heading only").querySelector("h2"));
 	assert.equal(document.activeElement?.getAttribute("tabindex"), "-1");
@@ -562,13 +562,13 @@ it("a marked surface cannot steal Settings focus, and a late marker never steals
 	await f.render({ settings: true });
 	const settingsFocus = document.activeElement;
 	let marker!: HTMLElement;
-	await f.open("Below Settings", container => {
+	await f.open("Below 设置", container => {
 		marker = document.createElement("div"); marker.tabIndex = -1; marker.setAttribute("data-plugin-initial-focus", "");
 		marker.textContent = "Review card"; container.append(marker);
 	});
 	assert.ok(document.activeElement === settingsFocus, "the modal stays authoritative above the marked surface");
 	await f.render({ settings: false });
-	assert.ok(document.activeElement === marker, "the marker becomes eligible only after Settings closes");
+	assert.ok(document.activeElement === marker, "the marker becomes eligible only after 设置 closes");
 	let complete!: () => void;
 	await f.open("Late marked content", async container => {
 		await new Promise<void>(resolve => { complete = resolve; });
@@ -635,11 +635,11 @@ it("native views and surfaces share ordered local paint; an older global modal r
 	assert.equal(main.contains(modal.rootRef.current), false, "global dialogs escape the isolated main-pane paint stratum");
 	assert.equal(modal.rootRef.current!.parentElement, document.body);
 	await act(async () => f.lifetime.abort());
-	assert.equal(f.controller.getActiveModal(), modal, "global Settings is not lifetime-owned by a plugin surface");
+	assert.equal(f.controller.getActiveModal(), modal, "global 设置 is not lifetime-owned by a plugin surface");
 }));
 
 it("surface-owned menus/dialogs have explicit interaction ownership and one-Escape behavior", async () => withFixture(async f => {
-	await f.open("Owner", container => { const button = document.createElement("button"); button.dataset.anchor = ""; button.textContent = "Open"; container.append(button); });
+	await f.open("Owner", container => { const button = document.createElement("button"); button.dataset.anchor = ""; button.textContent = "展开"; container.append(button); });
 	const anchor = document.querySelector<HTMLElement>("[data-anchor]")!; anchor.focus();
 	const owner = f.controller.getTopLayer()!;
 	await act(async () => f.ui.openMenu(anchor, { items: [{ key: "one", label: "One", onSelect() {} }] }, { signal: new AbortController().signal }));

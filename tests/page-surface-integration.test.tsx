@@ -18,9 +18,9 @@ import { parseHTML } from "linkedom";
 const draft = <DraftShell busy={false} text="Preserved draft" onChange={() => {}} onSend={() => {}} />;
 type Page = { name: string; path: string; node: ReactNode; floating: boolean; content: string };
 const pages: Page[] = [
-	{ name: "Home", path: "/", node: <Home initialConfigured />, floating: true, content: '[data-testid="home-mode-switch"]' },
+	{ name: "主页", path: "/", node: <Home initialConfigured />, floating: true, content: '[data-testid="home-mode-switch"]' },
 	{ name: "New draft", path: "/chat/new", node: draft, floating: true, content: '[data-testid="composer"]' },
-	{ name: "Plugin view", path: "/plugins/fixture/overview", node: <PluginViewScreen pluginId="fixture" viewId="overview" />, floating: false, content: '[data-page-plugin-input]' },
+	{ name: "插件 view", path: "/plugins/fixture/overview", node: <PluginViewScreen pluginId="fixture" viewId="overview" />, floating: false, content: '[data-page-plugin-input]' },
 	{ name: "Unavailable plugin view", path: "/plugins/fixture/missing", node: <PluginViewScreen pluginId="fixture" viewId="missing" />, floating: false, content: 'a[href="/"]' },
 ];
 
@@ -99,7 +99,7 @@ for (const page of pages) it(`${page.name}: covers page content but not native c
 	assert.equal(body.style.isolation || "", ""); assert.equal(body.style.transform || "", ""); assert.equal(body.style.zIndex || "", "");
 	assert.doesNotMatch(body.className, /\bisolate\b|\bz-\d+\b|\btransform\b/);
 	assert.doesNotMatch(boundary.stack.className, /\bisolate\b|\bz-\d+\b|\btransform\b/);
-	if (page.name.startsWith("Home")) {
+	if (page.name.startsWith("主页")) {
 		assert.equal(body.className, "absolute inset-0");
 		assert.ok(body.querySelector('main.absolute.inset-0'));
 		assert.ok(body.querySelector('[data-testid="home-mode-switch"]'), "home controls and composer share coverage");
@@ -153,7 +153,7 @@ it("plugin loading content is inside the same body boundary while TopBar stays o
 	assert.equal(status?.parentElement?.hasAttribute("data-plugin-view-scroll"), true);
 	assert.ok(status?.parentElement?.classList.contains("overflow-y-auto"));
 	assert.equal(body.querySelector("header"), null);
-	assert.ok(document.querySelector('header [aria-label="Plugin settings"]'));
+	assert.ok(document.querySelector('header [aria-label="插件设置"]'));
 });
 
 it("page boundary expires on exact-path mismatch without disposing preserved plugin DOM", async () => withPage(pages[2]!, async f => {

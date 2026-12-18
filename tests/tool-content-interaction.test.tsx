@@ -30,7 +30,7 @@ test("actual select → submit → saved result → historical Why uses source d
 		assert.ok(choice);
 		await act(async () => choice.click());
 		assert.equal(choice.getAttribute("aria-checked"), "true");
-		const submit = [...host.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent?.includes("Submit answer"))!;
+		const submit = [...host.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent?.includes("提交答案"))!;
 		assert.equal(submit.disabled, false);
 		// linkedom does not implement the browser's default button→form
 		// action; dispatch its native submit event through React instead.
@@ -46,11 +46,11 @@ test("actual select → submit → saved result → historical Why uses source d
 		assert.equal(persisted.details.explanation, explanation);
 		const saved = structuredClone(persisted.details);
 		await act(async () => root.render(<AnsweredCard answer={persisted.details} input={input} />));
-		const why = [...host.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "Why")!;
+		const why = [...host.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "为什么")!;
 		await act(async () => why.click());
 		assert.equal(katexMatrixRows(host), 4, "question and revealed explanation retain their rows");
 		const paragraphs = host.querySelectorAll('[data-testid="tucked-explanation"] p');
-		assert.equal(paragraphs.length, 2, "recovered paragraphs remain distinct in Why");
+		assert.equal(paragraphs.length, 2, "recovered paragraphs remain distinct in 为什么");
 		assert.ok(paragraphs[0]!.parentElement!.classList.contains("[&>p:first-child]:inline"));
 		assert.ok(!paragraphs[0]!.parentElement!.classList.contains("[&_p]:inline"));
 		const annotations = [...host.querySelectorAll('.katex[data-tex]')].map(n => n.getAttribute('data-tex'));
@@ -62,7 +62,7 @@ test("actual select → submit → saved result → historical Why uses source d
 
 test("committed-answer reveals keep the first paragraph inline without flattening later paragraphs", async () => {
 	const committed = String.raw`First paragraph.\n\nSecond paragraph with $\\nabla f$ and $\nu$.`;
-	const answer: QuestionAnswerData = { kind: "explain", questionText: "Explain the gradient.", answers: [], text: "Synthetic answer", committed, dontKnow: false, answeredAt: "2026-10-26T00:00:00.000Z" };
+	const answer: QuestionAnswerData = { kind: "explain", questionText: "解释 the gradient.", answers: [], text: "Synthetic answer", committed, dontKnow: false, answeredAt: "2026-10-26T00:00:00.000Z" };
 	const input = { question: answer.questionText, correctAnswer: committed };
 	const before = structuredClone(answer);
 	const host = document.createElement("div"); document.body.append(host);

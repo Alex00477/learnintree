@@ -54,7 +54,7 @@ async function mount(answer: PluginQuestionAnswer, registration?: QuestionRender
 }
 function assertAnswerExpanded(document: Document) {
 	const trigger = document.querySelector<HTMLButtonElement>('[data-testid="your-thinking-trigger"]')!;
-	assert.ok(trigger); assert.equal(trigger.getAttribute("aria-expanded"), "true", "answer thinking starts at the factory-expanded Your thinking setting");
+	assert.ok(trigger); assert.equal(trigger.getAttribute("aria-expanded"), "true", "answer thinking starts at the factory-expanded 你的思路 setting");
 }
 
 test("saved reading thinking is above the actual answered card; answer thinking is a native in-card row", () => {
@@ -67,8 +67,8 @@ test("saved reading thinking is above the actual answered card; answer thinking 
 	assert.ok(card); assert.ok(reading); assert.ok(thinking);
 	assert.equal(reading.nextElementSibling, card, "reading is before the host card, not merely before a plugin subtree");
 	assert.equal(card.contains(reading), false); assert.equal(card.contains(thinking), true);
-	assert.equal(reading.querySelector("button")?.textContent, "YOUR THINKING");
-	assert.equal(thinking.querySelector("button")?.textContent, "YOUR THINKING");
+	assert.equal(reading.querySelector("button")?.textContent, "你的思路");
+	assert.equal(thinking.querySelector("button")?.textContent, "你的思路");
 	assert.equal(reading.querySelector("button")?.getAttribute("aria-expanded"), "true");
 	assert.equal(thinking.querySelector("button")?.getAttribute("aria-expanded"), "true");
 	assert.ok(reading.classList.contains("bg-card"));
@@ -176,7 +176,7 @@ for (const grading of [{ result: false }, { result: null }, { result: { tests: [
 			assert.ok(Object.isFrozen(context)); assert.ok(Object.isFrozen(context.grading));
 			if (context.grading && "result" in context.grading && typeof context.grading.result === "object" && context.grading.result !== null) assert.ok(Object.isFrozen(context.grading.result));
 			assert.equal(Object.isFrozen(context.signal), false);
-			container.textContent = "Plugin answer only";
+			container.textContent = "插件 answer only";
 		},
 	} };
 	const document = await mount(persisted, registration, posed);

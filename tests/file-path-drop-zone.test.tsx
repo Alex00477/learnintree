@@ -90,7 +90,7 @@ async function fixture({ desktop = true, claimed = true, onContentRoot }: {
 		if (path !== undefined) backingPaths.set(result, path);
 		return result;
 	}
-	function transfer(files: File[], directories: number[] = [], types = ["Files"]) {
+	function transfer(files: File[], directories: number[] = [], types = ["文件"]) {
 		return {
 			types,
 			files: Object.assign([...files], { item: (index: number) => files[index] ?? null }),
@@ -216,7 +216,7 @@ test("a drop with no backing paths or no destination has a truthful notice and s
 	assert.equal(missing.defaultPrevented, true);
 	assert.match(f.status, /No local file paths were available/);
 	await f.event("drop", f.transfer([f.file("valid.pdf", "/existing/valid.pdf")]));
-	assert.match(f.status, /Open a chat to attach file paths/);
+	assert.match(f.status, /展开 a chat to attach file paths/);
 	assert.deepEqual(f.appends, []);
 	assert.equal(f.value, "readthis");
 	f.assertPathOnly();
@@ -247,7 +247,7 @@ test("nested enter/leave depth keeps the drop overlay until the zone is left; no
 	assert.equal(f.doc.querySelector('[data-testid="file-path-drop-indicator"]'), null);
 	await f.event("drop", transfer);
 	assert.notEqual(f.status, "");
-	await act(async () => { f.doc.querySelector<HTMLElement>('[aria-label="Dismiss attachment notice"]')!.click(); });
+	await act(async () => { f.doc.querySelector<HTMLElement>('[aria-label="关闭附件提示"]')!.click(); });
 	assert.equal(f.status, "");
 	f.assertPathOnly();
 });

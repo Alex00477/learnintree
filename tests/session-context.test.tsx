@@ -69,7 +69,7 @@ describe("DeleteSessionDialog — the node-dialog shape (owner flow rework 2026-
 				onRun={() => {}}
 			/>,
 		);
-		assert.match(html, /Delete session\?/);
+		assert.match(html, /删除会话\?/);
 		const title = html.match(/<h2[^>]*>/)?.[0] ?? "";
 		assert.match(title, /text-sm font-semibold text-destructive/); // red, abort-turn look (owner, 2026-10-13)
 		assert.ok(!title.includes("font-title"), "no serif display title");
@@ -90,9 +90,9 @@ describe("DeleteSessionDialog — the node-dialog shape (owner flow rework 2026-
 				onRun={() => {}}
 			/>,
 		);
-		assert.match(html, /data-testid="delete-cancel"[^>]*>Cancel</);
+		assert.match(html, /data-testid="delete-cancel"[^>]*>取消</);
 		const del = html.match(/data-testid="delete-confirm"[^>]*>/)?.[0] ?? "";
 		assert.match(del, /border-destructive\/50/);
-		assert.match(html, /data-testid="delete-confirm"[^>]*>Deleting…</); // busy label on Delete
+		assert.match(html, /data-testid="delete-confirm"[^>]*>正在删除…</); // busy label on Delete
 	});
 });

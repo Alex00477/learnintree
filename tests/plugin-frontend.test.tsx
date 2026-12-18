@@ -24,7 +24,7 @@ function deferred<T>() {
 const tick = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 function info(id = "fixture", overrides: Partial<PluginInfo> = {}): PluginInfo {
 	return { id, origin: "community", enabled: true, status: "active", revision: "restart-1", manifest: {
-		apiVersion: 1, id, name: `Plugin ${id}`, version: "1.0.0", minAppVersion: "0.3.7", main: "main.js",
+		apiVersion: 1, id, name: `插件 ${id}`, version: "1.0.0", minAppVersion: "0.3.7", main: "main.js",
 	}, ...overrides };
 }
 function fixture(frontend: PluginFrontendModule, overrides: Partial<PluginHost> = {}) {
@@ -375,7 +375,7 @@ describe("plugin renderer registration ownership", () => {
 				} });
 				f.manager.reconcile([info()]); await tick();
 				assert.equal(f.manager.getSnapshot().plugins[0]!.phase, "error");
-				assert.match(f.manager.getSnapshot().plugins[0]!.error!, /Plugin renderer/);
+				assert.match(f.manager.getSnapshot().plugins[0]!.error!, /插件 renderer/);
 				assert.deepEqual(f.manager.getSnapshot().codeBlocks, []); assert.deepEqual(f.manager.getSnapshot().toolRenderers, []);
 				await f.manager.dispose();
 			}
@@ -691,17 +691,17 @@ describe("plugin frontend surface and native importer", () => {
 			assert.ok(ids.indexOf("plugin-authoring-help") < ids.indexOf("group-installed-plugins"));
 			assert.ok(ids.indexOf("group-installed-plugins") < ids.indexOf("plugin-fixture"));
 			const installed = document.querySelector('[data-testid="group-installed-plugins"]')!;
-			assert.equal(installed.querySelector("h3")?.textContent, "Installed plugins");
+			assert.equal(installed.querySelector("h3")?.textContent, "已安装插件");
 			const fixtureRow = document.querySelector('[data-testid="plugin-fixture"]')!;
 			assert.ok(installed.contains(fixtureRow));
 			const metadata = fixtureRow.querySelector('[data-testid="community-plugin-metadata"]')!;
-			assert.deepEqual([...metadata.children].map(node => node.textContent), ["Plugin fixture", "v1.0.0", "Fixture author"]);
+			assert.deepEqual([...metadata.children].map(node => node.textContent), ["插件 fixture", "v1.0.0", "Fixture author"]);
 			assert.equal(metadata.nextElementSibling?.textContent, "Fixture description");
 			assert.equal(fixtureRow.querySelector('a[aria-label^="Catalog source"]')?.getAttribute("href"), "https://github.com/example/fixture");
-			const refresh = document.querySelector<HTMLButtonElement>('[aria-label="Refresh plugins"]')!;
+			const refresh = document.querySelector<HTMLButtonElement>('[aria-label="刷新插件"]')!;
 			const help = document.querySelector('[data-testid="plugin-install-help"]')!;
 			assert.equal(help.hasAttribute("open"), false);
-			assert.equal(help.querySelector("summary")?.textContent?.trim(), "Manual installation");
+			assert.equal(help.querySelector("summary")?.textContent?.trim(), "手动安装");
 			assert.ok(document.querySelector('[data-testid="plugin-authoring-help"]')?.contains(help));
 			assert.equal(help.contains(refresh), false);
 			const download = document.querySelector('[data-testid="plugin-authoring-help"] [data-testid="download-plugin-authoring"]')!;
@@ -709,7 +709,7 @@ describe("plugin frontend surface and native importer", () => {
 			assert.equal(download.getAttribute("href"), "/plugin-authoring/learnharness-plugins.zip");
 			assert.equal(download.hasAttribute("download"), true);
 			assert.ok(installed.contains(refresh));
-			assert.equal(document.querySelector('[aria-label="Open plugins folder"]'), null, "browser has no native folder action");
+			assert.equal(document.querySelector('[aria-label="打开插件目录"]'), null, "browser has no native folder action");
 			assert.equal(refresh.textContent, "");
 			assert.equal(refresh.disabled, false);
 			pendingRefresh = deferred<Response>();
@@ -725,8 +725,8 @@ describe("plugin frontend surface and native importer", () => {
 			pendingRefresh = undefined;
 			await click(refresh); assert.equal(refreshPosts, 2);
 			assert.equal(document.querySelector('[data-testid="section-plugins"] [role="alert"]'), null);
-			assert.equal(document.querySelector('nav[aria-label="Plugin views"]'), null, "enabled plugin views do not create automatic navigation");
-			const gear = document.querySelector<HTMLButtonElement>('[aria-label="Settings for Plugin fixture"]')!;
+			assert.equal(document.querySelector('nav[aria-label="插件 views"]'), null, "enabled plugin views do not create automatic navigation");
+			const gear = document.querySelector<HTMLButtonElement>('[aria-label="设置 插件 fixture"]')!;
 			assert.ok(gear);
 			assert.equal(gear.nextElementSibling?.getAttribute("role"), "switch", "gear sits immediately left of toggle");
 			assert.equal(document.querySelector('[data-testid="section-plugins"] a[href^="/plugins/"]'), null, "management does not list plugin views");
@@ -735,15 +735,15 @@ describe("plugin frontend surface and native importer", () => {
 			assert.ok(document.body.textContent?.includes("Fixture custom settings"), "plugin settings work despite core fetch failure");
 			assert.equal(document.querySelector('[data-testid="settings-nav-plugin:fixture"]')?.getAttribute("aria-current"), "true");
 			assert.deepEqual(actions, []);
-			await click(button("Community plugins")); assert.equal(settingsCleanups, 1);
+			await click(button("社区插件")); assert.equal(settingsCleanups, 1);
 			await act(async () => { frames.get("record-changed")!(JSON.stringify({ chatId: "external" })); });
 			assert.deepEqual(events, [{ type: "record-changed", chatId: "external" }]);
-			const toggle = document.querySelector<HTMLButtonElement>('[aria-label="Enable Plugin fixture"]')!;
+			const toggle = document.querySelector<HTMLButtonElement>('[aria-label="启用 插件 fixture"]')!;
 			await click(toggle);
 			assert.equal(toggle.getAttribute("aria-checked"), "false");
-			assert.equal(document.querySelector('nav[aria-label="Plugin views"]'), null);
+			assert.equal(document.querySelector('nav[aria-label="插件 views"]'), null);
 			assert.equal(activated, 1);
-			assert.equal(document.querySelector('[aria-label="Settings for Plugin fixture"]'), null, "disabled plugins have no settings gear");
+			assert.equal(document.querySelector('[aria-label="设置 插件 fixture"]'), null, "disabled plugins have no settings gear");
 			assert.equal(document.querySelector('[data-testid="settings-nav-plugin:fixture"]'), null);
 			await act(async () => { await window.__lhPluginWindow!.manager.setEnabled("fixture", true); });
 			await click(document.querySelector<HTMLButtonElement>('[data-testid="settings-nav-plugin:fixture"]')!);
@@ -789,11 +789,11 @@ describe("plugin frontend surface and native importer", () => {
 		const html = renderToStaticMarkup(<PluginsSection />);
 		for (const copy of ["unreviewed third-party code", "not sandboxed", "read or change local files", "chats and credentials", "network requests", "resumes any plugins you previously enabled"]) assert.ok(html.includes(copy), copy);
 		const document = parseHTML(html).document;
-		assert.ok([...document.querySelectorAll('button')].some(button => button.textContent === "Exit restricted mode"));
+		assert.ok([...document.querySelectorAll('button')].some(button => button.textContent === "退出受限模式"));
 		assert.ok(document.querySelector('[data-testid="plugin-authoring-help"] [data-testid="download-plugin-authoring"]'));
-		for (const text of ["Browse", "Installed", "Manual installation", "Refresh plugins"]) assert.equal(html.includes(text), false, text);
+		for (const text of ["浏览", "已安装", "手动安装", "刷新插件"]) assert.equal(html.includes(text), false, text);
 		const core = renderToStaticMarkup(<PluginsSection origin="core" />);
-		assert.doesNotMatch(core, /Restricted mode|Browse|Manual installation|Refresh plugins/);
+		assert.doesNotMatch(core, /受限模式|浏览|手动安装|刷新插件/);
 	});
 	it("native ESM wrapper is a public module, with no dynamic evaluation or bundled import escape hatch", async () => {
 		const script = await readFile(new URL("../public/plugin-loader.js", import.meta.url), "utf8");

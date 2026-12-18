@@ -264,7 +264,7 @@ describe("dispatch card rendering (the tool-call ack box)", () => {
 				<JobCard part={ackPart as never} />
 			</JobsContext.Provider>,
 		);
-		assert.match(html, /Research agent/);
+		assert.match(html, /研究 agent/);
 		assert.match(html, /web_search: (&quot;|")plato/);
 		assert.ok(!html.includes("Dispatched (job j1.)") || true, "ack text is not the display");
 	});
@@ -275,8 +275,8 @@ describe("dispatch card rendering (the tool-call ack box)", () => {
 				<JobCard part={ackPart as never} />
 			</JobsContext.Provider>,
 		);
-		assert.match(html, /Research agent/);
-		assert.match(html, /Dispatched…/);
+		assert.match(html, /研究 agent/);
+		assert.match(html, /已派发…/);
 	});
 
 	it("settles to a quiet finished one-liner when the worker is done", () => {
@@ -285,7 +285,7 @@ describe("dispatch card rendering (the tool-call ack box)", () => {
 				<JobCard part={ackPart as never} />
 			</JobsContext.Provider>,
 		);
-		assert.match(html, /Research agent/);
+		assert.match(html, /研究 agent/);
 		assert.match(html, /finished/);
 		assert.ok(!html.includes("web_search"), "no stale activity line once settled");
 	});
@@ -363,7 +363,7 @@ describe("steer card rendering (the delivered artifact)", () => {
 		assert.match(html, /demo-resize/);
 		assert.match(html, /demo-error/);
 		assert.match(html, /Damped oscillator/);
-		assert.match(html, /interactive demo/i);
+		assert.match(html, /交互式演示/i);
 		// the model-facing protocol text never renders for the learner
 		assert.ok(!html.includes("do NOT wait"), "no protocol glue in the bubble");
 	});
@@ -386,7 +386,7 @@ describe("steer card rendering (the delivered artifact)", () => {
 		);
 		const html = renderToStaticMarkup(<SubagentSteerCard message={projectNative([steer])[0] as never} />);
 		assert.ok(html.includes(encodeURIComponent(svg)), "the image URL contains the original SVG");
-		assert.match(html, /Figure/);
+		assert.match(html, /图示/);
 		// Natural sizing (owner, 2026-10-07): a DECLARED width (200) means the
 		// holder hugs + centers rather than stretching full-width.
 		assert.match(html, /w-fit/, "holder hugs the declared size");
@@ -404,7 +404,7 @@ describe("steer card rendering (the delivered artifact)", () => {
 		const html = renderToStaticMarkup(<SubagentSteerCard message={view as never} />);
 		assert.match(html, /job-aborted-badge/);
 		assert.match(html, /research/, "the job's kind, lower-cased like the complete-badge idiom");
-		assert.match(html, /aborted by the learner/);
+		assert.match(html, /已由学习者中止/);
 		// the teacher-facing protocol text never renders for the learner
 		assert.ok(!html.includes("no brief is coming"), "no protocol glue in the chip");
 		// the badge renders off the PART, not metadata (the custom-message scheme)
@@ -425,7 +425,7 @@ describe("steer card rendering (the delivered artifact)", () => {
 			},
 		);
 		const html = renderToStaticMarkup(<SubagentSteerCard message={projectNative([steer])[0] as never} />);
-		assert.match(html, /Research/);
+		assert.match(html, /研究/);
 		assert.match(html, /complete/);
 		assert.match(html, /2 sources/);
 		assert.match(html, /view brief/, "the expansion affordance is offered");
@@ -451,7 +451,7 @@ describe("steer card rendering (the delivered artifact)", () => {
 		);
 		const html = renderToStaticMarkup(<SubagentSteerCard message={projectNative([steer])[0] as never} />);
 		assert.match(html, /PDF/);
-		assert.match(html, /reading complete/);
+		assert.match(html, /阅读完成/);
 		assert.match(html, /read 1 page/, "the badge counts READ pages, not search hits");
 		assert.match(html, /<details[^>]*data-testid="pdf-complete-badge"/, "a real disclosure like the research badge");
 		assert.ok(!/<details[^>]*open/.test(html), "collapsed by default");
@@ -498,7 +498,7 @@ describe("artifact chrome — scrollbar, invert toggles, downloads (release poli
 		assert.match(html, /toggle-invert-demo-brightness/, "the invert switch (house Toggle)");
 		assert.match(html, /data-testid="demo-download"/);
 		assert.ok(!html.includes("hue-rotate"), "inversion is OFF by default — a manual toggle only");
-		assert.match(html, /interactive demo/, "the kind label lives in the caption header");
+		assert.match(html, /交互式演示/, "the kind label lives in the caption header");
 		assert.match(html, /Wave interference/, "the title rides beside the kind label");
 	});
 
@@ -520,12 +520,12 @@ describe("artifact chrome — scrollbar, invert toggles, downloads (release poli
 		assert.ok(!root.includes("rounded-xl border"), "no card container");
 		// Image BEFORE the caption row; the caption label and the controls follow it.
 		const svgAt = html.indexOf('data-testid="visual-svg"');
-		const captionAt = html.indexOf(">Figure<");
+		const captionAt = html.indexOf(">图示<");
 		assert.ok(svgAt !== -1 && captionAt !== -1 && svgAt < captionAt, "the caption row sits below the image");
 		assert.ok(captionAt < html.indexOf("visual-download"), "the controls ride the caption row");
 		// The invert affordance: the contrast-circle disc + the tooltip.
 		assert.ok(html.includes("size-3"), "the icon disc");
-		assert.ok(html.includes('title="Invert colors"'), "the tooltip names the toggle");
+		assert.ok(html.includes('title="反转颜色"'), "the tooltip names the toggle");
 		// The half-moon is ACTUALLY filled (owner catch: lucide's Contrast
 		// renders it hollow — fill="none" default; ours fills currentColor).
 		assert.ok(
@@ -1126,8 +1126,8 @@ describe("tool + renderer registry wiring", () => {
 		assert.match(html, /read/);
 		assert.match(html, /notes\/calculus\.md/);
 		// expandable payload: input JSON + output text
-		assert.match(html, /Input/);
-		assert.match(html, /Output/);
+		assert.match(html, /输入/);
+		assert.match(html, /输出/);
 		assert.match(html, /The derivative measures force\./);
 		assert.ok(html.includes("<details"), "collapsed by default via a details element");
 	});

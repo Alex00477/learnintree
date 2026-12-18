@@ -32,7 +32,7 @@ describe("composer action row", () => {
 
 	it("the practice draft keeps its own topic prompt and setup action", () => {
 		const document = documentFor(<DraftShell busy={false} text="" onChange={() => {}} onSend={() => {}} mode="practice" setupCta={modelSetup} />);
-		assert.equal(document.querySelector<HTMLTextAreaElement>('[data-testid="composer"] textarea')?.getAttribute("placeholder"), "What do you want to practice?");
+		assert.equal(document.querySelector<HTMLTextAreaElement>('[data-testid="composer"] textarea')?.getAttribute("placeholder"), "你想练习什么？");
 		assert.equal(document.querySelectorAll('[data-testid="composer-actions"]').length, 1);
 		assert.ok(document.querySelector('[data-testid="composer-actions"]')?.querySelector('[data-testid="setup-cta"]'));
 		assert.equal(document.querySelector('[data-testid="practice-props-chip"]'), null);

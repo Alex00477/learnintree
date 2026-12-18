@@ -75,7 +75,7 @@ describe("shared Markdown renderer dispatch", () => {
 		const props: PluginCodeBlockProps[] = [];
 		let cleaned = 0;
 		const h = await harness({ activate(ctx) { ctx.registerCodeBlock({ language: "lesson", mount(container, block) {
-			props.push(block); container.textContent = `Plugin lesson: ${block.source}`;
+			props.push(block); container.textContent = `插件 lesson: ${block.source}`;
 			return () => { cleaned++; };
 		} }); } });
 		try {
@@ -83,7 +83,7 @@ describe("shared Markdown renderer dispatch", () => {
 			assert.equal(props.length, 1); assert.equal(props[0]!.language, "lesson");
 			assert.equal(props[0]!.source.trim(), "first source"); assert.match(props[0]!.meta, /title=proof/);
 			assert.equal(props[0]!.incomplete, false); assert.equal(props[0]!.signal.aborted, false);
-			assert.ok(document.body.textContent?.includes("Plugin lesson: first source"));
+			assert.ok(document.body.textContent?.includes("插件 lesson: first source"));
 			await h.render(<MessageResponse isAnimating>{"```lesson title=updated\nstreaming source"}</MessageResponse>);
 			assert.equal(props.length, 2); assert.equal(props[0]!.signal.aborted, true); assert.equal(cleaned, 1);
 			assert.equal(props[1]!.source.trim(), "streaming source"); assert.match(props[1]!.meta, /title=updated/);
@@ -170,7 +170,7 @@ describe("native tool renderer dispatch", () => {
 	it("unknown tools retain the existing expandable card and native text/images when details are absent", () => {
 		const html = renderToStaticMarkup(<ToolPartRenderer part={nativePart({ result: { content: [{ type: "text", text: "native answer without details" }, { type: "image", data: "NEVER_RENDER_IMAGE_BYTES", mimeType: "image/png" }], details: undefined, isError: false } })} />);
 		assert.ok(html.includes('data-testid="tool-call-card"')); assert.ok(html.includes("custom_tool"));
-		assert.ok(html.includes("native answer without details")); assert.ok(html.includes("Image attached to the model: image/png"));
+		assert.ok(html.includes("native answer without details")); assert.ok(html.includes("图片 attached to the model: image/png"));
 		assert.ok(!html.includes("NEVER_RENDER_IMAGE_BYTES"));
 		const details = renderToStaticMarkup(<ToolPartRenderer part={nativePart({ output: { structured: "details remain readable" } })} />);
 		assert.ok(details.includes("details remain readable"));
@@ -281,12 +281,12 @@ describe("plugin background result rendering", () => {
 		const savedFetch = globalThis.fetch;
 		const calls: { url: string; body: unknown }[] = [];
 		globalThis.fetch = async (url, options) => { calls.push({ url: String(url), body: JSON.parse(String(options?.body)) }); return new Response(null, { status: 204 }); };
-		const feed: ActivityFeed = { jobs: [{ id: "plugin-job", kind: "plugin", chatId: "session-1", toolCallId: "original-call", status: "running", activity: "reading", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), title: "Session title", contextLimit: null, plugin: { pluginId: packageInfo.id, toolName: "custom_tool", workerId: "worker-1", requestId: "request-1", label: "Source checker" } }] };
+		const feed: ActivityFeed = { jobs: [{ id: "plugin-job", kind: "plugin", chatId: "session-1", toolCallId: "original-call", status: "running", activity: "reading", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), title: "会话标题", contextLimit: null, plugin: { pluginId: packageInfo.id, toolName: "custom_tool", workerId: "worker-1", requestId: "request-1", label: "源码 checker" } }] };
 		try {
 			await h.render(<ActivitySection feed={feed} />);
-			assert.ok(document.body.textContent?.includes("Source checker"));
+			assert.ok(document.body.textContent?.includes("源码 checker"));
 			const button = document.querySelector('[data-testid="activity-abort"]')!;
-			assert.equal(button.getAttribute("aria-label"), "End Plugin worker in Source checker");
+			assert.equal(button.getAttribute("aria-label"), "结束“ 插件 worker in 源码 checker");
 			await act(async () => { button.dispatchEvent(new window.Event("click", { bubbles: true })); });
 			assert.deepEqual(calls, [{ url: "/api/activity/abort", body: { kind: "job", id: "plugin-job" } }]);
 		} finally { globalThis.fetch = savedFetch; await h.close(); }

@@ -123,24 +123,24 @@ test("answered card: a remount reuses its solved layout; adaptation off keeps to
 test("the question card stand-in mirrors the pending card: options, I don't know, confidence", () => {
 	const live = (html: string) => { const el = document.createElement("div"); el.innerHTML = html; return el; };
 	const quiz = questionCardStandIn(document as unknown as Document, {
-		label: "Prediction", kind: "quiz", multiSelect: false,
+		label: "预测", kind: "quiz", multiSelect: false,
 		question: live("<p>Q</p>"), context: null, options: [live("<p>A</p>"), live("<p>B</p>")],
 	});
-	assert.equal(quiz.question.textContent, "PredictionQ");
+	assert.equal(quiz.question.textContent, "预测Q");
 	const rows = quiz.options.firstElementChild!.children;
-	assert.equal(rows.length, 3, "two options + I don't know");
+	assert.equal(rows.length, 3, "two options + 我不知道");
 	assert.match(rows[2]!.className, /border-dashed/);
 	for (const row of rows) {
 		assert.match(row.className, /items-center/);
 		assert.doesNotMatch(row.firstElementChild!.className, /mt-0\.5/);
 	}
-	assert.ok(quiz.confidence?.textContent?.includes("Confidence"));
+	assert.ok(quiz.confidence?.textContent?.includes("信心度"));
 
 	const ask = questionCardStandIn(document as unknown as Document, {
-		label: "Question", kind: "ask", multiSelect: true,
+		label: "问题", kind: "ask", multiSelect: true,
 		question: live("<p>Q</p>"), context: live("<p>ctx</p>"), options: [live("<p>A</p>")],
 	});
-	assert.equal(ask.question.textContent, "Question · select all that applyQctx");
+	assert.equal(ask.question.textContent, "问题 · select all that applyQctx");
 	assert.equal(ask.options.firstElementChild!.children.length, 2, "option + the empty Other field");
 	assert.equal(ask.confidence, null);
 });

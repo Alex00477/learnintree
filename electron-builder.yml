@@ -116,16 +116,16 @@ mac:
     - target: zip
       arch:
         - arm64
-  # Locale trim (payload wave, 2026-09-24): English-only app — cuts
-  # every non-en .lproj from the frameworks (the STT/mic entitlements
-  # don't depend on locales). Revisit only if localization ever lands.
+  # Keep Chinese native dialogs available alongside English.
   electronLanguages:
+    - zh-CN
+    - zh-TW
     - en
   category: public.app-category.education
   # Laid for the STT milestone (researcher-verified): the TCC mic prompt
   # reads this string; macOS asks regardless of Electron's own handlers.
   extendInfo:
-    NSMicrophoneUsageDescription: "LearnInTree uses the microphone only for speech-to-text input into your sessions."
+    NSMicrophoneUsageDescription: "LearnInTree 仅将麦克风用于会话中的语音输入。"
   hardenedRuntime: true
   entitlements: build/entitlements.mac.plist
   # Signing + notarization (flipped 2026-10-08): identity auto-detects the

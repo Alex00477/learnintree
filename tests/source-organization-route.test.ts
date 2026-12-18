@@ -23,7 +23,7 @@ it("GET inventories teaching and practice sessions without creating organization
 	assert.deepEqual((await empty.json()).sources, []);
 	assert.equal(fs.existsSync(SOURCE_ORGANIZATION_FILE), false);
 	const lesson = stores.chatStore.createChat("Main lesson");
-	const practice = stores.chatStore.createChat("Practice session", "practice");
+	const practice = stores.chatStore.createChat("练习会话", "practice");
 	const directory = await (await GET()).json();
 	assert.deepEqual(directory.sources.map((source: { id: string; chatKind: string }) => [source.id, source.chatKind]).sort(), [
 		[lesson.id, undefined], [practice.id, "practice"],

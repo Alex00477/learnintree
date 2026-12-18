@@ -139,7 +139,7 @@ describe("DispatchCard — the BYOK refusal tone (owner, 2026-09-22)", () => {
 
 	it("a key-refused job is INFO: 'needs a provider key', 'Add a key' (zero-keys wave, 66dbea9)", () => {
 		const html = renderToStaticMarkup(
-			inJobs([job({ error: "No OpenRouter key is set — add one in Settings → Keys" })]),
+			inJobs([job({ error: "No OpenRouter key is set — add one in 设置 → Keys" })]),
 		);
 		assert.ok(html.includes('data-testid="dispatch-refused"'));
 		assert.ok(html.includes("needs a provider key"));
@@ -167,15 +167,15 @@ describe("render smoke tests", () => {
 		const html = renderDock({ toolName: "quiz", toolCallId: "q1", input: quizInput as never });
 		assert.match(html, /Which planet is closest to the sun\?/);
 		assert.match(html, /Mercury/);
-		assert.match(html, /I don&#x27;t know|I don't know/);
+		assert.match(html, /I don&#x27;t know|我不知道/);
 		// The learner's voice: a labeled "Your thinking" composer-twin lives
 		// INSIDE the dock — never called optional, inviting the dump.
 		assert.ok(html.includes('data-testid="thinking-field"'), "thinking field present");
-		assert.match(html, /YOUR THINKING/, "labeled as the learner's voice (all caps, owner round 3)");
-		assert.match(html, /Why this answer\? Whatever comes to mind/, "placeholder invites, not apologizes (owner, placeholder round 2026-10-07)");
+		assert.match(html, /你的思路/, "labeled as the learner's voice (all caps, owner round 3)");
+		assert.match(html, /为什么 this answer\? Whatever comes to mind/, "placeholder invites, not apologizes (owner, placeholder round 2026-10-07)");
 		assert.ok(!html.includes("optional"), "the field is never called optional");
-		assert.match(html, /Submit answer/, "send becomes Submit answer");
-		assert.match(html, /↵ submits · ⇧↵ newline/, "the standard chord is discoverable (owner round 5)");
+		assert.match(html, /提交答案/, "send becomes 提交答案");
+		assert.match(html, /↵ 提交 · ⇧↵ 换行/, "the standard chord is discoverable (owner round 5)");
 		// The v1 desync bug: options are buttons with ARIA roles, not native inputs.
 		assert.ok(!html.includes('type="radio"'), "no native radio inputs");
 		assert.ok(html.includes('role="radio"'), "button-based radio role present");
@@ -192,7 +192,7 @@ describe("render smoke tests", () => {
 			toolCallId: "a1",
 			input: { question: "How confident are you?", options: [{ label: "Very" }, { label: "Somewhat" }] } as never,
 		});
-		assert.ok(!html.includes("I don&#x27;t know"), "ask has no 'I don't know'");
+		assert.ok(!html.includes("I don&#x27;t know"), "ask has no '我不知道'");
 		// Other is an editable OPTION ROW — a sibling of the options, with the
 		// radio circle + an inline input; picking it never displaces thinking.
 		assert.ok(html.includes('data-testid="other-option"'), "Other is an option row");
@@ -200,7 +200,7 @@ describe("render smoke tests", () => {
 		assert.ok(html.includes('role="radio"'), "Other row keeps the option role");
 		assert.match(html, /aria-checked="false"/, "circle starts unfilled");
 		assert.ok(html.includes('data-testid="thinking-field"'), "thinking field coexists with Other");
-		assert.match(html, /YOUR THINKING/, "ask select-mode also gets the learner's voice");
+		assert.match(html, /你的思路/, "ask select-mode also gets the learner's voice");
 	});
 
 	it("multi-select ask renders checkbox rows and the select-all hint", () => {
@@ -258,10 +258,10 @@ describe("render smoke tests", () => {
 		const html = renderDock({
 			toolName: "ask_user_question",
 			toolCallId: "a2",
-			input: { question: "Explain the chain rule in your own words." } as never,
+			input: { question: "解释 the chain rule in your own words." } as never,
 		});
 		assert.ok(html.includes('data-testid="answer-field"'), "text mode is the answer field");
-		assert.match(html, /Your answer/, "labeled as the answer");
+		assert.match(html, /你的回答/, "labeled as the answer");
 		assert.ok(!html.includes('data-testid="thinking-field"'), "no thinking field in text mode (v1)");
 		assert.ok(!html.includes("⌘/Ctrl"), "no dump shortcut hint — Enter already submits");
 	});
@@ -272,7 +272,7 @@ describe("render smoke tests", () => {
 		assert.match(html, /incorrect/);
 		// Tucked for ALL questions (owner, 2026-10-07): the explanation sits
 		// behind the Why toggle — never center stage.
-		assert.ok(html.includes("tucked-explanation"), "the Why toggle mounts");
+		assert.ok(html.includes("tucked-explanation"), "the 为什么 toggle mounts");
 		assert.ok(!html.includes("innermost"), "explanation hidden until opened");
 		// Glyph-shaped SVG marks (owner preference) — pinned via data-mark.
 		assert.ok(html.includes('data-mark="check"') && html.includes('data-mark="x"'));
@@ -319,7 +319,7 @@ describe("render smoke tests", () => {
 		});
 		const html = renderToStaticMarkup(<AnsweredCard answer={answer} />);
 		assert.ok(html.includes('data-testid="your-thinking"'), "the thinking row exists");
-		assert.match(html, /YOUR THINKING/, "labeled as the learner's voice (all caps, owner round 3)");
+		assert.match(html, /你的思路/, "labeled as the learner's voice (all caps, owner round 3)");
 		assert.ok(html.includes('data-testid="your-thinking-trigger"'), "the trigger row");
 		assert.ok(html.includes('aria-expanded="true"'), "arrives expanded");
 		// ONE GEOMETRY, NO BAND IN CARDS (owner round five, 2026-10-07): the
@@ -438,9 +438,9 @@ describe("teach-check reveal (W5 phase separation)", () => {
 				/>,
 		);
 		assert.ok(html.includes('data-testid="teach-check-reveal"'), "invitation affordance present");
-		assert.match(html, /Check your understanding/);
+		assert.match(html, /检验理解/);
 		assert.match(html, /Which planet is closest/, "question teaser invites, not minimizes");
-		assert.match(html, /Open/, "a clear reveal action");
+		assert.match(html, /展开/, "a clear reveal action");
 	});
 
 	it("renders math in the collapsed teach-check teaser", () => {
@@ -482,8 +482,8 @@ changed and the final volume must be calculated from the combined gas law.`,
 		);
 		assert.ok(html.includes('data-testid="question-dock-bar"'), "the scroll-collapse strip");
 		assert.match(html, /data-testid="question-dock-bar"[^>]*items-center/, "label and actions are vertically centered beside the fixed-height teaser");
-		assert.ok(!html.includes("Check your understanding"), "no invitation copy outside teach phase");
-		assert.match(html, /Answer/, "the strip keeps its Answer affordance");
+		assert.ok(!html.includes("检验理解"), "no invitation copy outside teach phase");
+		assert.match(html, /回答/, "the strip keeps its 回答 affordance");
 	});
 
 	it("after the reveal, the teach check renders the full form (probe default, unchanged)", () => {
@@ -491,7 +491,7 @@ changed and the final volume must be calculated from the combined gas law.`,
 		// path renders the identical form; this is also the regression pin for it.
 		const html = renderDock({ toolName: "quiz", toolCallId: "t1", input: quizInput as never });
 		assert.ok(html.includes('data-testid="question-dock"'), "the form is the dock's content once expanded");
-		assert.match(html, /Submit answer/);
+		assert.match(html, /提交答案/);
 	});
 });
 
@@ -580,7 +580,7 @@ describe("AnsweredCard: the explain variant", () => {
 	const explainQD = (): QuestionData => ({
 		id: "e1",
 		kind: "explain",
-		question: "Explain why the null result matters.",
+		question: "解释 why the null result matters.",
 		mode: "text",
 		options: [],
 		committedAnswer: "It ruled out the luminiferous aether — a stationary aether predicts a fringe shift, and none was seen.",
@@ -589,11 +589,11 @@ describe("AnsweredCard: the explain variant", () => {
 
 	it("reveals the single committed answer (reasoning inside it) with NO verdict chips", () => {
 		const html = renderToStaticMarkup(<AnsweredCard answer={buildAnswer(explainQD(), { text: "Something about relativity?" })} />);
-		assert.match(html, /Explain/, "labeled as the explain kind");
-		assert.match(html, /The answer:/);
+		assert.match(html, /解释/, "labeled as the explain kind");
+		assert.match(html, /答案：/);
 		assert.match(html, /luminiferous aether/);
 		assert.match(html, /fringe shift/);
-		assert.ok(!html.includes("Why:"), "no separate explanation field — one committed answer (owner 2026-09-27)");
+		assert.ok(!html.includes("原因："), "no separate explanation field — one committed answer (owner 2026-09-27)");
 		assert.ok(!html.includes("incorrect") && !html.includes("correct</"), "no client grading");
 		assert.ok(!html.includes('data-mark="x"') && !html.includes('data-mark="check"'));
 	});
@@ -617,9 +617,9 @@ describe("probe-phase naming: Probe/Recall labels", () => {
 	});
 
 	it("the dock labels a recall question as Recall", () => {
-		const html = renderDock({ toolName: "recall", toolCallId: "r1", input: { question: "Explain the chain rule.", correctAnswer: "Outer function times the derivative of the inner." } as never });
+		const html = renderDock({ toolName: "recall", toolCallId: "r1", input: { question: "解释 the chain rule.", correctAnswer: "Outer function times the derivative of the inner." } as never });
 		assert.match(html, /Recall/);
-		assert.ok(!html.includes(">Explain<"), "not the teach label");
+		assert.ok(!html.includes(">解释<"), "not the teach label");
 	});
 
 	it("an answered probe labels Probe — the phase boundary visible in the transcript", () => {
@@ -643,7 +643,7 @@ describe("probe-phase naming: Probe/Recall labels", () => {
 		const recallQD: QuestionData = {
 			id: "r2",
 			kind: "explain",
-			question: "Explain why the null result matters.",
+			question: "解释 why the null result matters.",
 			mode: "text",
 			options: [],
 			committedAnswer: "It ruled out the luminiferous aether.",
@@ -651,21 +651,21 @@ describe("probe-phase naming: Probe/Recall labels", () => {
 		};
 		const html = renderToStaticMarkup(<AnsweredCard answer={buildAnswer(recallQD, { text: "A hand-wave." }, "recall")} />);
 		assert.match(html, /Recall/);
-		assert.ok(!html.includes(">Explain<"), "not the teach label");
+		assert.ok(!html.includes(">解释<"), "not the teach label");
 	});
 
 	it("old records (no tool) keep the kind labels", () => {
 		const oldQD: QuestionData = {
 			id: "o2",
 			kind: "explain",
-			question: "Explain why the null result matters.",
+			question: "解释 why the null result matters.",
 			mode: "text",
 			options: [],
 			committedAnswer: "It ruled out the luminiferous aether.",
 			createdAt: new Date().toISOString(),
 		};
 		const html = renderToStaticMarkup(<AnsweredCard answer={buildAnswer(oldQD, { text: "A hand-wave." })} />);
-		assert.match(html, /Explain/, "no tool field → the standing kind label");
+		assert.match(html, /解释/, "no tool field → the standing kind label");
 	});
 });
 
@@ -688,7 +688,7 @@ describe("predict vs check rendering", () => {
 				onSubmit={() => {}}
 			/>,
 		);
-		assert.ok(html.includes("Prediction"), `eyebrow missing: ${html.slice(0, 200)}`);
+		assert.ok(html.includes("预测"), `eyebrow missing: ${html.slice(0, 200)}`);
 	});
 
 	it("a check quiz reads the 'Check' eyebrow — the type name IS the label (owner, 2026-10-09)", () => {
@@ -704,7 +704,7 @@ describe("predict vs check rendering", () => {
 				onSubmit={() => {}}
 			/>,
 		);
-		assert.ok(html.includes("Check"), "the chip carries the question's type");
+		assert.ok(html.includes("检查"), "the chip carries the question's type");
 		assert.ok(!html.includes(">Quiz<"), "the generic label is retired");
 	});
 
@@ -712,9 +712,9 @@ describe("predict vs check rendering", () => {
 		const qd: QuestionData = { ...quizQD(), questionType: "predict" };
 		const answer = buildAnswer(qd, { values: ["Venus"] }); // wrong on purpose
 		const html = renderToStaticMarkup(<AnsweredCard answer={answer} />);
-		assert.ok(html.includes("Prediction"), "the eyebrow distinguishes the card");
+		assert.ok(html.includes("预测"), "the eyebrow distinguishes the card");
 		assert.ok(/incorrect|wrong|&times;|✗/i.test(html), "the verdict still shows (owner: predictions are graded)");
-		assert.ok(!html.includes("Why:"), "the explanation is not center stage");
+		assert.ok(!html.includes("原因："), "the explanation is not center stage");
 		assert.ok(html.includes("tucked-explanation"), "it sits behind the toggle");
 	});
 
@@ -722,7 +722,7 @@ describe("predict vs check rendering", () => {
 		const answer = buildAnswer(quizQD(), { values: ["Venus"] });
 		const html = renderToStaticMarkup(<AnsweredCard answer={answer} />);
 		assert.ok(html.includes("tucked-explanation"), "the prediction tuck is now universal");
-		assert.ok(!html.includes("Why:"), "no inline explanation — behind the toggle");
+		assert.ok(!html.includes("原因："), "no inline explanation — behind the toggle");
 	});
 
 	it("the reading-thinking channel is LIFTED above the card as its own user-side block", () => {
@@ -739,8 +739,8 @@ describe("predict vs check rendering", () => {
 		const cardAt = html.indexOf("answered-card");
 		assert.ok(blockAt !== -1, "the lifted block renders");
 		assert.ok(blockAt < cardAt, "it sits ABOVE the answered card");
-		assert.ok(html.includes("YOUR THINKING"), "the plain label");
-		assert.ok(!html.includes("Your thinking while reading"), "the old verbose label is gone");
+		assert.ok(html.includes("你的思路"), "the plain label");
+		assert.ok(!html.includes("你的思路 while reading"), "the old verbose label is gone");
 		assert.ok(!html.includes("your-reading-thinking"), "the in-card inset is gone");
 		assert.ok(html.includes('data-testid="your-thinking-trigger"'), "the answer thinking stays inside the card");
 		assert.ok(html.includes("was unsure mid-paragraph"), "the lifted row arrives expanded");

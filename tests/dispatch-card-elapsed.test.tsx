@@ -73,7 +73,7 @@ function makeJob(overrides: Partial<JobRecord> = {}): JobRecord {
 		chatId: "chat-1",
 		toolCallId: "call-1",
 		status: "running",
-		activity: "building interactive demo",
+		activity: "building 交互式演示",
 		createdAt: iso,
 		updatedAt: iso,
 		...overrides,

@@ -192,7 +192,7 @@ describe("plan block layout fits any font (#671)", () => {
 		"",
 	];
 
-	for (const [name, measure] of [["chart (Source Sans)", chartMeasure], ["monospace", mono], ["CJK full-width", cjk]] as const) {
+	for (const [name, measure] of [["chart (源码 Sans)", chartMeasure], ["monospace", mono], ["CJK full-width", cjk]] as const) {
 		it(`${name}: every line fits inside its box with the full padding`, () => {
 			for (const title of TITLES) {
 				const { lines, w, h, lineH } = single(title, measure);
@@ -296,7 +296,7 @@ describe("plan block render", () => {
 		// Snapshot statuses render as carried.
 		assert.match(html, /data-testid="plan-node-a" data-status="visited"/);
 		assert.match(html, /data-testid="plan-node-b" data-status="upcoming"/);
-		assert.ok(html.includes('aria-label="Open the full plan"'), "the trigger names itself (tooltip copy)");
+		assert.ok(html.includes('aria-label="打开完整计划"'), "the trigger names itself (tooltip copy)");
 	});
 
 });
@@ -349,7 +349,7 @@ describe("plan popup (live derivation)", () => {
 		assert.doesNotMatch(html, /animate-pulse/);
 		// Arrows into not-yet-visited nodes are grayed out (owner, round 6).
 		assert.match(html, /marker-end="url\(#.*-dim\)"/);
-		assert.match(html, /live — statuses derive from your check outcomes/);
+		assert.match(html, /实时状态根据检查结果更新/);
 		// No top-left flash: at static render settled=false, so the diagram
 		// wrapper paints at opacity 0 — the fit runs in an effect AFTER the
 		// first paint and the chart would otherwise flash at the initial

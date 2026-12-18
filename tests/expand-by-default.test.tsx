@@ -92,18 +92,18 @@ it("Start expanded: three switches that write the appearance section and apply l
 				<SettingsDialogBody initialSection="appearance" onClose={() => {}} /><ThinkingBlock testId="thinking" text="my thought" /><AnsweredCard answer={answer} />
 			</AppearanceProvider></InteractionLayersProvider>,
 		));
-		assert.ok(document.body.textContent?.includes("Start expanded"));
-		assert.deepEqual(rowLabels(), ["Your thinking", "Why explanations", "Agent thinking"]);
-		assert.deepEqual(["Your thinking", "Why explanations", "Agent thinking"].map(label => toggle(label).getAttribute("aria-checked")), ["true", "false", "false"]);
+		assert.ok(document.body.textContent?.includes("默认展开"));
+		assert.deepEqual(rowLabels(), ["你的思路", "为什么 explanations", "Agent thinking"]);
+		assert.deepEqual(["你的思路", "为什么 explanations", "Agent thinking"].map(label => toggle(label).getAttribute("aria-checked")), ["true", "false", "false"]);
 		assert.ok(!document.body.textContent?.includes("Innermost orbit."));
 
-		await act(async () => toggle("Why explanations").click());
+		await act(async () => toggle("为什么 explanations").click());
 		assert.deepEqual(writes.at(-1), { proseFontSize: 20, expandByDefault: { why: true } });
-		await act(async () => toggle("Your thinking").click());
+		await act(async () => toggle("你的思路").click());
 		assert.equal(writes.length, 1, "the second click waits for the first acknowledgement");
 		await act(async () => acknowledge());
 		assert.equal(writes.length, 2);
-		assert.equal(toggle("Why explanations").getAttribute("aria-checked"), "true");
+		assert.equal(toggle("为什么 explanations").getAttribute("aria-checked"), "true");
 		assert.deepEqual(writes.at(-1), { proseFontSize: 20, expandByDefault: { why: true, userThinking: false } });
 		assert.equal(document.querySelector('[data-testid="thinking-trigger"]')?.getAttribute("aria-expanded"), "false", "the mounted row collapses live");
 		assert.ok(document.body.textContent?.includes("Innermost orbit."), "the other kind is untouched");

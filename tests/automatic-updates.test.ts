@@ -72,7 +72,7 @@ function fixture({ packaged = true, updaterMissing = false, platform = "darwin",
 	}
 	const app = Object.assign(new EventEmitter(), {
 		isPackaged: packaged,
-		name: "LearnHarness",
+		name: "LearnInTree",
 		setName() {},
 		getPath: (name: string) => name === "home" ? home : userData,
 		setPath: (_: string, value: string) => { userData = value; },
@@ -122,7 +122,7 @@ function fixture({ packaged = true, updaterMissing = false, platform = "darwin",
 		window: () => new FakeWindow(),
 		state: () => JSON.parse(JSON.stringify(run("updateState"))),
 		check: async (manual = false) => { run(`checkForUpdates({ manual: ${manual} })`); await Promise.resolve(); await Promise.resolve(); },
-		menuCheck: () => menu[0]!.submenu!.find(item => item.label === "Check for Updates…")!.click!(),
+		menuCheck: () => menu[0]!.submenu!.find(item => item.label === "检查更新…")!.click!(),
 	};
 }
 
@@ -133,7 +133,7 @@ describe("automatic-update preference gate", () => {
 		f.run("setupAutoUpdater()");
 		await f.check();
 		assert.equal(f.updater.checks, 0);
-		assert.deepEqual(f.settingsReads, ["/fixture/custom-user-data-dev/data/settings.json"]);
+		assert.deepEqual(f.settingsReads, [path.join("/fixture/custom-user-data", "LearnHarness-dev", "data", "settings.json")]);
 		await f.check(true);
 		assert.equal(f.updater.checks, 1);
 		assert.equal(f.settingsReads.length, 1);
@@ -297,7 +297,7 @@ describe("startup, timer, trusted IPC and menu wiring", () => {
 		assert.deepEqual(f.order, [], "untrusted requests neither kill the server nor reach quit-and-install");
 		sender.mainFrame.url = ownUrl;
 		install({ sender, senderFrame: sender.mainFrame });
-		assert.deepEqual(f.order, ["SIGTERM", "install"], "legitimate Restart still stops the server before installation");
+		assert.deepEqual(f.order, ["SIGTERM", "install"], "legitimate 重启并安装 still stops the server before installation");
 		win.emit("closed");
 		install({ sender, senderFrame: sender.mainFrame });
 		assert.deepEqual(f.order, ["SIGTERM", "install"], "closing the window revokes its membership");
@@ -332,8 +332,8 @@ describe("startup, timer, trusted IPC and menu wiring", () => {
 });
 
 describe("AppImage rename keeps the menu entry launching", () => {
-	const oldPath = "/home/u/.local/bin/LearnHarness-0.6.1-x86_64.AppImage";
-	const newPath = "/home/u/.local/bin/LearnHarness-0.7.0-x86_64.AppImage";
+	const oldPath = "/home/u/.local/bin/LearnInTree-0.6.1-x86_64.AppImage";
+	const newPath = "/home/u/.local/bin/LearnInTree-0.7.0-x86_64.AppImage";
 	const roots: string[] = [];
 	after(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
@@ -345,7 +345,7 @@ describe("AppImage rename keeps the menu entry launching", () => {
 
 	function dataHomeWithEntry(dataHome = scratchRoot()) {
 		mkdirSync(path.join(dataHome, "applications"), { recursive: true });
-		const entry = path.join(dataHome, "applications", "learnharness.desktop");
+		const entry = path.join(dataHome, "applications", "learnintree.desktop");
 		writeFileSync(entry, `[Desktop Entry]\nExec="${oldPath}" %U\nTryExec=${oldPath}\n`);
 		return { dataHome, entry };
 	}

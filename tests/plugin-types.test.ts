@@ -80,7 +80,7 @@ const node: GraphNode | undefined = backend.learning.readGraphFile("nodes.jsonl"
 // @ts-expect-error A typed graph ledger is not an unvalidated arbitrary record.
 const wrong: number = node?.statement;
 void [snapshot, node, wrong];
-frontend.registerView({ id: "view", name: "View", mount: (el) => { el.textContent = "Plugin"; return () => el.replaceChildren(); } });
+frontend.registerView({ id: "view", name: "View", mount: (el) => { el.textContent = "插件"; return () => el.replaceChildren(); } });
 const shortcut: PluginActionShortcut = { scope: { sessions: ["teaching", "practice"], views: ["board"] }, defaultBinding: "mod+shift+d" };
 frontend.registerAction({ id:"draw", name:"Draw", shortcut, run(context) {
   if (context.placement === "keyboard") {
@@ -105,7 +105,7 @@ const missingScope: PluginActionShortcut = { defaultBinding:"mod+j" };
 const wrongScope: PluginActionShortcut = { scope:{ sessions:["quiz"] } };
 void [missingScope, wrongScope];
 const input: PluginAgentTool = { kind: "input", name: "ask", description: "Ask", parameters: {type:"string"} };
-// @ts-expect-error Input tools must not silently ignore an execute callback.
+// @ts-expect-error 输入 tools must not silently ignore an execute callback.
 const invalid: PluginAgentTool = { kind: "input", name: "ask", description: "Ask", parameters: {type:"string"}, execute: async () => ({content:[], details:null}) };
 void [stop, input, invalid];
 `);

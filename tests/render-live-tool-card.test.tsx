@@ -24,12 +24,12 @@ describe("LiveToolCard (the working-state grammar)", () => {
 		// the headline argument rides the header
 		assert.match(html, /notes\.md/);
 		// the streaming input is shown in the expandable body
-		assert.match(html, /Input \(streaming\)/);
+		assert.match(html, /输入 \(streaming\)/);
 		assert.match(html, /notes\.md/);
 	});
 
 	it("unknown tools stay generic; jobs get their dispatch labels", () => {
-		assert.match(renderToStaticMarkup(<LiveToolCard part={part("mystery_tool", {}) as never} />), /Working…/);
+		assert.match(renderToStaticMarkup(<LiveToolCard part={part("mystery_tool", {}) as never} />), /处理中…/);
 		assert.match(
 			renderToStaticMarkup(<LiveToolCard part={part("research", { query: "x" }) as never} />),
 			/Dispatching research…/,

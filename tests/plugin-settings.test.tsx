@@ -16,13 +16,13 @@ import { installModalDom } from "./modal-dom.ts";
 
 function info(id: string, enabled = true): PluginInfo {
 	return { id, origin: id === "schema" ? "core" : "community", enabled, status: enabled ? "active" : "disabled", revision: "one", manifest: {
-		apiVersion: 1, id, name: `Plugin ${id}`, version: "1.0.0", minAppVersion: "0.3.7",
+		apiVersion: 1, id, name: `插件 ${id}`, version: "1.0.0", minAppVersion: "0.3.7",
 		...(id === "backend" ? { backend: "backend.cjs" } : { main: "main.js" }),
 	} };
 }
 
 it("catalog completion is reflected in plugin controls instead of a success banner", () => {
-	assert.equal(renderToStaticMarkup(<CatalogOperationStatus operation={{ id: "fixture", phase: "success", message: "Installed" }} />), "");
+	assert.equal(renderToStaticMarkup(<CatalogOperationStatus operation={{ id: "fixture", phase: "success", message: "已安装" }} />), "");
 	assert.match(renderToStaticMarkup(<CatalogOperationStatus operation={{ id: "fixture", phase: "pending", message: "Installing" }} />), /role="status"[^>]*>Installing/);
 	assert.match(renderToStaticMarkup(<CatalogOperationStatus operation={{ id: "fixture", phase: "error", message: "Failed" }} />), /role="alert"[^>]*>Failed/);
 });
@@ -65,7 +65,7 @@ it("dedicated plugin settings pages cover schema/custom/empty/loading/error, dee
 		schema: { activate(ctx) { ctx.registerSettings({ rows: [
 			{ key: "feature", label: "Feature enabled", type: "toggle", value: false, async onChange(value) { changes.push(value); } },
 			{ key: "validated", label: "Validated preference", type: "toggle", value: false, validate: () => "Preference is invalid", onChange() { assert.fail("invalid values must not persist"); } },
-			{ key: "failing", label: "Failing preference", type: "toggle", value: false, async onChange() { throw new Error("Plugin save failed"); } },
+			{ key: "failing", label: "Failing preference", type: "toggle", value: false, async onChange() { throw new Error("插件 save failed"); } },
 		] }); } },
 		custom: { activate(ctx) { ctx.registerSettings(container => { customMounts++; container.textContent = "Custom preferences"; return () => { customCleanups++; }; }); } },
 		loading: { activate: () => loading },
@@ -107,7 +107,7 @@ it("dedicated plugin settings pages cover schema/custom/empty/loading/error, dee
 		await act(async () => { root.render(shell(<SettingsDialogBody initialSection="plugin:schema" onClose={() => {}} />)); });
 		assert.ok(page()?.textContent?.includes("Feature enabled"), "deep link renders while core settings are pending");
 		const nav = document.querySelector('[data-testid="settings-nav"]')!;
-		assert.deepEqual([...nav.querySelectorAll("button")].map(button => button.textContent), ["Providers", "Agent", "Appearance", "Graph", "Keyboard", "General", "Core plugins", "Community plugins", "Plugin schema", "Plugin custom", "Plugin backend", "Plugin loading", "Plugin broken"]);
+		assert.deepEqual([...nav.querySelectorAll("button")].map(button => button.textContent), ["服务商", "Agent", "外观", "Graph", "快捷键", "通用", "内置插件", "社区插件", "插件 schema", "插件 custom", "插件 backend", "插件 loading", "插件 broken"]);
 		assert.equal(nav.querySelectorAll("svg").length, 8, "only built-in navigation entries receive icons");
 		for (const button of nav.querySelectorAll("button")) {
 			if (button.getAttribute("data-testid")?.startsWith("settings-nav-plugin:")) {
@@ -118,15 +118,15 @@ it("dedicated plugin settings pages cover schema/custom/empty/loading/error, dee
 		assert.ok(nav.className.includes("overflow-y-auto"));
 		await click('[data-testid="settings-nav-core-plugins"]');
 		const corePage = page()!.textContent!;
-		assert.ok(corePage.includes("Plugin schema"));
-		for (const absent of ["Plugin custom", "trusted local code", "Refresh plugins", "/fixtures/plugins", "1.0.0", "reserved Core plugin ID"]) assert.ok(!corePage.includes(absent), absent);
+		assert.ok(corePage.includes("插件 schema"));
+		for (const absent of ["插件 custom", "trusted local code", "刷新插件", "/fixtures/plugins", "1.0.0", "reserved Core plugin ID"]) assert.ok(!corePage.includes(absent), absent);
 		await click('[data-testid="settings-nav-plugins"]');
-		assert.ok(page()!.textContent!.includes("Plugin custom")); assert.ok(!page()!.querySelector('[data-testid="plugin-schema"]'));
+		assert.ok(page()!.textContent!.includes("插件 custom")); assert.ok(!page()!.querySelector('[data-testid="plugin-schema"]'));
 		assert.ok(page()!.textContent!.includes("reserved Core plugin ID")); assert.ok(page()!.textContent!.includes("1.0.0"));
 		const browse = '[data-testid="section-plugins"] button[aria-haspopup="dialog"]';
 		const dialog = '[data-testid="community-plugin-browser"]';
 		const search = `${dialog} input[type="search"]`;
-		const card = `${dialog} [aria-label="Open Synthetic"]`;
+		const card = `${dialog} [aria-label="展开 Synthetic"]`;
 		const detail = `${dialog} [data-testid="community-plugin-details"]`;
 		const install = `${dialog} [aria-label="Install Synthetic"]`;
 		const gate = () => [...document.querySelectorAll("button")].find(button => /^(Exit|Turn on) restricted mode$/.test(button.textContent ?? ""))!;
@@ -139,33 +139,33 @@ it("dedicated plugin settings pages cover schema/custom/empty/loading/error, dee
 		(document.querySelector(browse) as HTMLElement).focus();
 		await click(browse);
 		assert.equal(document.activeElement, document.querySelector(search));
-		assert.equal(document.querySelector(search)?.getAttribute("aria-label"), "Search plugins");
-		assert.equal(document.querySelector(search)?.getAttribute("placeholder"), "Search plugins…");
+		assert.equal(document.querySelector(search)?.getAttribute("aria-label"), "搜索插件");
+		assert.equal(document.querySelector(search)?.getAttribute("placeholder"), "搜索插件…");
 		assert.equal(document.querySelector(search)?.previousElementSibling?.getAttribute("aria-hidden"), "true");
 		assert.equal(document.querySelector(detail), null);
 		assert.deepEqual(readmeReads, [], "no snapshot requests in the grid");
 		assert.equal(document.querySelector(install), null, "install actions are never on cards");
-		assert.doesNotMatch(document.querySelector(card)!.textContent!, /1\.0\.0|Oct|Plugin bugs|Listing problem/);
+		assert.doesNotMatch(document.querySelector(card)!.textContent!, /1\.0\.0|Oct|插件反馈|目录加载问题/);
 		const listHeader = `${dialog} [data-testid="community-plugin-list-header"]`;
 		const detailHeader = `${dialog} [data-testid="community-plugin-detail-header"]`;
 		const detailScroll = `${dialog} [data-testid="community-plugin-detail-scroll"]`;
 		const credit = `${dialog} [data-testid="community-plugin-credit"]`;
-		assert.ok(document.querySelector(`${listHeader} [aria-label="Close Browse"]`));
+		assert.ok(document.querySelector(`${listHeader} [aria-label="关闭插件浏览"]`));
 		assert.ok(document.querySelector(credit)?.classList.contains("mt-auto"));
-		await key("Tab"); assert.equal(document.activeElement, document.querySelector(`${listHeader} [aria-label="Close Browse"]`));
+		await key("Tab"); assert.equal(document.activeElement, document.querySelector(`${listHeader} [aria-label="关闭插件浏览"]`));
 		await key("Tab"); assert.equal(document.activeElement, document.querySelector(card));
 		await click(card);
-		assert.equal(document.querySelector(listHeader)?.lastElementChild?.getAttribute("aria-label"), "Back to catalog", "Back sits at the pane divider after Search");
-		assert.ok(document.querySelector(`${detailHeader} [aria-label="Close Browse"]`));
+		assert.equal(document.querySelector(listHeader)?.lastElementChild?.getAttribute("aria-label"), "返回插件目录", "Back sits at the pane divider after 搜索");
+		assert.ok(document.querySelector(`${detailHeader} [aria-label="关闭插件浏览"]`));
 		assert.equal(document.querySelector(`${detailHeader} h3`)?.textContent, "Synthetic");
-		assert.ok(document.querySelector(`${detailHeader} h3`)?.classList.contains("text-2xl"), "title matches Settings");
-		assert.equal(document.querySelector(`${detailScroll} [aria-label="Close Browse"]`), null, "close is outside the scrollable details");
-		assert.ok([...document.querySelectorAll(`${detailScroll} a`)].some(a => a.textContent === "Report security issue"));
+		assert.ok(document.querySelector(`${detailHeader} h3`)?.classList.contains("text-2xl"), "title matches 设置");
+		assert.equal(document.querySelector(`${detailScroll} [aria-label="关闭插件浏览"]`), null, "close is outside the scrollable details");
+		assert.ok([...document.querySelectorAll(`${detailScroll} a`)].some(a => a.textContent === "报告安全问题"));
 		assert.ok(document.querySelector(detail)?.textContent?.includes("v1.0.0"));
 		assert.ok(document.querySelector(`${detail} time[datetime="2026-10-01T00:00:00Z"]`));
 		assert.equal(document.querySelector(card)?.getAttribute("aria-current"), "true");
 		assert.ok(document.querySelector(search), "search remains available with details open");
-		await click(`${dialog} [aria-label="Back to catalog"]`);
+		await click(`${dialog} [aria-label="返回插件目录"]`);
 		assert.equal(document.querySelector(detail), null);
 		assert.equal(document.activeElement, document.querySelector(card));
 		await click(card);
@@ -179,19 +179,19 @@ it("dedicated plugin settings pages cover schema/custom/empty/loading/error, dee
 		await act(async () => { finishFirstReadme(readmeResponse("Obsolete response")); });
 		assert.doesNotMatch(document.querySelector(readme)!.textContent!, /Obsolete response/);
 		(document.querySelector(install) as HTMLElement).focus();
-		await key("Tab"); assert.equal(document.activeElement?.textContent, "Source");
+		await key("Tab"); assert.equal(document.activeElement?.textContent, "源码");
 		await key("Tab", true); assert.equal(document.activeElement, document.querySelector(install));
 		await click(install);
 		assert.match(document.querySelector(`${dialog} [role="status"]`)!.textContent!, /Installing Synthetic/);
-		assert.equal(document.querySelector(`${dialog} [aria-label="Close Browse"]`)?.hasAttribute("disabled"), false);
-		await click(`${dialog} [aria-label="Close Browse"]`);
+		assert.equal(document.querySelector(`${dialog} [aria-label="关闭插件浏览"]`)?.hasAttribute("disabled"), false);
+		await click(`${dialog} [aria-label="关闭插件浏览"]`);
 		await new Promise(resolve => setTimeout(resolve, 5));
 		assert.equal(document.activeElement, document.querySelector(browse));
 		assert.match(page()!.textContent!, /Installing Synthetic/);
 		await toggleMode();
 		assert.equal(communityEnabled, false); assert.match(page()!.textContent!, /Installing Synthetic/);
-		await act(async () => { replyToInstall(Response.json({ error: "Community plugins are off." }, { status: 409 })); });
-		assert.match(page()!.textContent!, /Could not install Synthetic: Community plugins are off/);
+		await act(async () => { replyToInstall(Response.json({ error: "社区插件已关闭。" }, { status: 409 })); });
+		assert.match(page()!.textContent!, /Could not install Synthetic: 社区插件 are off/);
 		await toggleMode(); await click(browse);
 		assert.equal(catalogReads, 2);
 		communityEnabled = false;
@@ -201,18 +201,18 @@ it("dedicated plugin settings pages cover schema/custom/empty/loading/error, dee
 		await act(async () => { await owner.manager.reload(); });
 		assert.ok(document.querySelector(browse)); assert.equal(document.querySelector(dialog), null); assert.equal(catalogReads, 2);
 		await click(browse);
-		await click(`${dialog} [aria-label="Open ZZZ Managed"]`);
-		const uninstall = `${detail} [aria-label="Uninstall ZZZ Managed"]`;
+		await click(`${dialog} [aria-label="展开 ZZZ Managed"]`);
+		const uninstall = `${detail} [aria-label="卸载 ZZZ Managed"]`;
 		assert.equal(document.querySelector(uninstall)?.hasAttribute("disabled"), false);
 		await click(uninstall);
 		assert.equal(managedInstalled, false);
 		assert.equal(document.querySelector(uninstall), null);
 		assert.ok(document.querySelector(`${detail} [aria-label="Install ZZZ Managed"]`));
 		assert.doesNotMatch(document.querySelector(dialog)!.textContent!, /was uninstalled/);
-		await click(`${dialog} [aria-label="Open ZZ Backend"]`);
+		await click(`${dialog} [aria-label="展开 ZZ Backend"]`);
 		assert.equal(document.querySelector(`${detail} [role="switch"]`)?.getAttribute("aria-checked"), "true");
-		assert.match(document.querySelector(detail)!.textContent!, /Installed v1\.0\.0 \(not from this catalog source\)/);
-		await click(`${detail} [aria-label="Settings for Plugin backend"]`);
+		assert.match(document.querySelector(detail)!.textContent!, /已安装 v1\.0\.0 \(not from this catalog source\)/);
+		await click(`${detail} [aria-label="设置 插件 backend"]`);
 		assert.equal(document.querySelector(dialog), null);
 		assert.ok(page()?.querySelector('[data-testid="section-plugin-backend"]'), "catalog gear opens existing plugin settings");
 		managedInstalled = true; catalogUnavailable = true;
@@ -220,11 +220,11 @@ it("dedicated plugin settings pages cover schema/custom/empty/loading/error, dee
 		await click('[data-testid="settings-nav-plugins"]');
 		await click(browse);
 		assert.match(document.querySelector(dialog)!.textContent!, /Catalog unavailable/);
-		await click(`${dialog} [aria-label="Close Browse"]`);
-		const localUninstall = '[data-testid="plugin-managed"] [aria-label="Uninstall Plugin managed"]';
+		await click(`${dialog} [aria-label="关闭插件浏览"]`);
+		const localUninstall = '[data-testid="plugin-managed"] [aria-label="卸载 插件 managed"]';
 		assert.equal(document.querySelector(localUninstall)?.hasAttribute("disabled"), false);
 		await click(localUninstall);
-		assert.equal(managedInstalled, false, "Installed uninstalls without a catalog offer");
+		assert.equal(managedInstalled, false, "已安装 uninstalls without a catalog offer");
 		assert.equal(document.querySelector(localUninstall), null);
 		await click('[data-testid="settings-nav-plugin:schema"]');
 		await click('[data-testid="section-plugin-schema"] [role="switch"]');
@@ -232,7 +232,7 @@ it("dedicated plugin settings pages cover schema/custom/empty/loading/error, dee
 		await click('[data-plugin-setting="validated"] [role="switch"]');
 		assert.ok(page()?.querySelector('[data-plugin-setting="validated"] [role="alert"]')?.textContent?.includes("Preference is invalid"));
 		await click('[data-plugin-setting="failing"] [role="switch"]');
-		assert.ok(page()?.querySelector('[data-plugin-setting="failing"] [role="alert"]')?.textContent?.includes("Plugin save failed"));
+		assert.ok(page()?.querySelector('[data-plugin-setting="failing"] [role="alert"]')?.textContent?.includes("插件 save failed"));
 		assert.deepEqual(coreRequests, ["/api/settings"], "schema changes do not write core settings");
 		await act(async () => { rejectCore(new Error("Core settings unavailable")); });
 		assert.ok(page()?.textContent?.includes("Feature enabled"), "core fetch error does not gate plugin page");
@@ -240,9 +240,9 @@ it("dedicated plugin settings pages cover schema/custom/empty/loading/error, dee
 		assert.equal(customMounts, 1); assert.ok(page()?.textContent?.includes("Custom preferences"));
 		await click('[data-testid="settings-nav-plugin:backend"]');
 		assert.equal(customCleanups, 1, "switching settings page tears down custom mount");
-		assert.ok(page()?.textContent?.includes("No settings available."));
+		assert.ok(page()?.textContent?.includes("没有可用的设置项。"));
 		await click('[data-testid="settings-nav-plugin:loading"]');
-		assert.ok(page()?.textContent?.includes("Loading plugin settings…"));
+		assert.ok(page()?.textContent?.includes("正在加载插件设置…"));
 		await click('[data-testid="settings-nav-plugin:broken"]');
 		assert.ok(page()?.querySelector('[role="alert"]')?.textContent?.includes("Fixture activation failed"));
 		await click('[data-testid="settings-nav-plugin:custom"]');

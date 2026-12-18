@@ -13,7 +13,7 @@ const AUTHORIZE = `${ISSUER}/api/accounts/authorize`;
 const TOKEN = `${ISSUER}/api/accounts/oauth/token`;
 const JWKS = `${ISSUER}/.well-known/jwks.json`;
 const SCOPES = ["openid", "profile", "email", "offline_access", "resource.invoke", "chatgpt.tokens.use.direct"];
-const REVOCATION_WARNING = "Account disconnected locally. Remote revocation could not be confirmed.";
+const REVOCATION_WARNING = "已在本机断开账户连接，但无法确认远端访问权限已撤销。";
 const random = () => crypto.randomBytes(32).toString("base64url");
 const fail = (code) => Object.assign(new Error(code), { code });
 const TRANSIENT_TRANSPORT_CODES = new Set([
@@ -21,19 +21,19 @@ const TRANSIENT_TRANSPORT_CODES = new Set([
 	"ENETUNREACH", "EHOSTUNREACH", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_SOCKET",
 ]);
 const publicError = (err) => ({
-	cancelled: "ChatGPT sign-in cancelled.",
-	timeout: "ChatGPT sign-in timed out. Try again.",
-	storage: "ChatGPT credentials could not be read or saved. Check local file access, then reconnect before making requests.",
-	identity: "ChatGPT sign-in could not be verified. Select the intended saved account and try again.",
-	scope: "ChatGPT plan permission is missing. Reconnect and authorize ChatGPT plan use.",
-	disconnected: "This ChatGPT connection is disconnected. Reconnect in Providers.",
-	background: "ChatGPT background use is off in this app. Enable Allow background use for all ChatGPT accounts in Providers, or explicitly select an API-key model for that workload.",
-	catalog: "The ChatGPT account model catalog is unavailable. Retry the connection; no API-key fallback was used.",
-	expired: "The ChatGPT session expired. Reconnect in Providers.",
-	network: "ChatGPT could not be reached. Check your connection and try again.",
-	pending: "A ChatGPT sign-in is already pending.",
-	unavailable: "ChatGPT sign-in is unavailable in browser-only mode.",
-}[err?.code] || "ChatGPT sign-in failed. Try again; no API-key fallback was used.");
+	cancelled: "已取消 ChatGPT 登录。",
+	timeout: "ChatGPT 登录超时，请重试。",
+	storage: "无法读取或保存 ChatGPT 凭据。请检查本机文件访问权限，然后重新连接。",
+	identity: "无法验证 ChatGPT 登录身份。请选择要使用的已保存账户，然后重试。",
+	scope: "缺少 ChatGPT 套餐权限。请重新连接并授权使用 ChatGPT 套餐。",
+	disconnected: "此 ChatGPT 连接已断开，请在“服务商”设置中重新连接。",
+	background: "此应用已关闭 ChatGPT 后台使用。请在“服务商”设置中允许所有 ChatGPT 账户在后台使用，或为此任务明确选择 API 密钥模型。",
+	catalog: "当前无法获取 ChatGPT 账户的模型列表。请重试连接；本次未改用 API 密钥。",
+	expired: "ChatGPT 会话已过期，请在“服务商”设置中重新连接。",
+	network: "无法连接到 ChatGPT，请检查网络后重试。",
+	pending: "已有一个 ChatGPT 登录请求正在处理中。",
+	unavailable: "纯浏览器模式下无法使用 ChatGPT 登录。",
+}[err?.code] || "ChatGPT 登录失败，请重试。本次未改用 API 密钥。");
 
 const nonempty = (v) => typeof v === "string" && v.length > 0 && !/[\x00-\x20\x7f]/.test(v);
 const planScopes = (tokens) => !!tokens?.accessToken && SCOPES.every((scope) => tokens.scopes.includes(scope));

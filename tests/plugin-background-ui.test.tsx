@@ -20,7 +20,7 @@ const result: PluginBackgroundResult = {
 const job: FeedJob = {
 	id: "plugin-job", kind: "plugin", chatId: "session-1", toolCallId: "original-call", status: "running", activity: "",
 	createdAt: "2026-10-30T12:00:00Z", updatedAt: "2026-10-30T12:00:00Z", title: "Session topic", contextLimit: null,
-	plugin: { pluginId: result.pluginId, toolName: result.toolName, workerId: "worker-1", requestId: "request-1", taskId: "task-1", label: "Source checker" },
+	plugin: { pluginId: result.pluginId, toolName: result.toolName, workerId: "worker-1", requestId: "request-1", taskId: "task-1", label: "源码 checker" },
 };
 
 describe("persisted plugin worker result UI without an active plugin", () => {
@@ -41,7 +41,7 @@ describe("persisted plugin worker result UI without an active plugin", () => {
 		assert.match(html, /The persisted plugin background answer/); assert.match(html, /raw authoritative worker result/);
 		assert.match(html, /original accepted input/); assert.match(html, /&quot;data&quot;: null/);
 		assert.match(html, /role="alert"/); assert.match(html, /formatter was removed/);
-		assert.doesNotMatch(html, /Demo|PDF|Research|Figure/);
+		assert.doesNotMatch(html, /Demo|PDF|研究|图示/);
 	});
 
 	it("renders failed/cancelled/interrupted outcomes honestly and keeps raw failures accessible", () => {
@@ -68,14 +68,14 @@ describe("persisted plugin worker result UI without an active plugin", () => {
 			const html = renderToStaticMarkup(<SubagentSteerCard message={message} />);
 			assert.match(html, /job-delivery-failure/); assert.match(html, /role="alert"/);
 			assert.match(html, /Background job recovery\/delivery failed/); assert.ok(html.includes(failure));
-			assert.doesNotMatch(html, /aborted by the learner|job-aborted-badge|plugin-worker-card|Background result/);
+			assert.doesNotMatch(html, /已由学习者中止|job-aborted-badge|plugin-worker-card|Background result/);
 			assert.equal(message.parts.some(part => part.type === "data-subagent-artifact" || part.type.startsWith("tool-")), false);
 		}
 	});
 
 	it("keeps the existing learner-abort marker presentation for plugin jobs", () => {
 		const html = renderToStaticMarkup(<SubagentSteerCard message={projectView([buildAbortSteer(job)])[0]!} />);
-		assert.match(html, /job-aborted-badge/); assert.match(html, /plugin/); assert.match(html, /aborted by the learner/);
+		assert.match(html, /job-aborted-badge/); assert.match(html, /plugin/); assert.match(html, /已由学习者中止/);
 	});
 });
 
@@ -87,14 +87,14 @@ describe("default plugin worker transcript presentation", () => {
 
 	it("uses native dispatch from ACK details before the job feed arrives", () => {
 		const html = renderToStaticMarkup(<ToolPartRenderer part={ack} />);
-		assert.match(html, /dispatch-card/); assert.match(html, /Plugin worker/); assert.match(html, /Dispatched/);
-		assert.doesNotMatch(html, /tool-call-card|Accepted; keep teaching|Task details/);
+		assert.match(html, /dispatch-card/); assert.match(html, /插件 worker/); assert.match(html, /Dispatched/);
+		assert.doesNotMatch(html, /tool-call-card|Accepted; keep teaching|任务详情/);
 	});
 
 	it("matches plugin jobs by original toolCallId and reuses active/settled dispatch", () => {
 		for (const status of ["running", "done", "error"] as const) {
 			const html = renderToStaticMarkup(<JobsContext.Provider value={[{ ...job, status, activity: "Checking sources" }]}><ToolPartRenderer part={{ ...ack, result: undefined }} /></JobsContext.Provider>);
-			assert.match(html, /Source checker/); assert.doesNotMatch(html, /tool-call-card/);
+			assert.match(html, /源码 checker/); assert.doesNotMatch(html, /tool-call-card/);
 			assert.match(html, status === "running" ? /Checking sources/ : status === "done" ? /finished/ : /failed/);
 		}
 		const unrelated = renderToStaticMarkup(<JobsContext.Provider value={[{ ...job, toolCallId: "another-call" }]}><ToolPartRenderer part={{ ...ack, result: undefined }} /></JobsContext.Provider>);
@@ -118,7 +118,7 @@ describe("default plugin worker transcript presentation", () => {
 		assert.doesNotMatch(html, /<details[^>]*data-testid="plugin-worker-result"[^>]*\sopen[\s=>]/);
 		assert.match(html, /<strong[^>]*>verified<\/strong>/); assert.match(html, /lucide-chevron-right/);
 		assert.doesNotMatch(html, /view result|hide result/);
-		assert.match(html, /Task details/); assert.match(html, /raw authoritative worker result/);
+		assert.match(html, /任务详情/); assert.match(html, /raw authoritative worker result/);
 		assert.doesNotMatch(html, /plugin-worker-result-card|dispatch-card/);
 	});
 
@@ -129,8 +129,8 @@ describe("default plugin worker transcript presentation", () => {
 		assert.match(card, /plugin-worker-result-card/); assert.match(card, /rounded-xl border bg-card p-4/);
 		assert.match(card, /Checker/); assert.match(card, /interrupted/); assert.match(card, /rich-result/);
 		assert.doesNotMatch(card, /<details|replaced/);
-		const plain = renderToStaticMarkup(<PluginWorkerResultSurface label="Figure checker" status="succeeded" text="replaced" presentation="plain"><svg data-testid="unframed-result" /></PluginWorkerResultSurface>);
-		assert.match(plain, /plugin-worker-result-plain/); assert.match(plain, /Figure checker/); assert.match(plain, /succeeded/);
+		const plain = renderToStaticMarkup(<PluginWorkerResultSurface label="图示 checker" status="succeeded" text="replaced" presentation="plain"><svg data-testid="unframed-result" /></PluginWorkerResultSurface>);
+		assert.match(plain, /plugin-worker-result-plain/); assert.match(plain, /图示 checker/); assert.match(plain, /succeeded/);
 		assert.match(plain, /unframed-result/); assert.doesNotMatch(plain, /<details|rounded-xl|bg-card|replaced/);
 	});
 });
@@ -138,23 +138,23 @@ describe("default plugin worker transcript presentation", () => {
 describe("plugin background job labels", () => {
 	it("uses the plugin label as the dock title with a generic plugin worker kind/icon", () => {
 		const feed = { jobs: [job] };
-		assert.equal(toBlobs(feed)[0]!.title, "Source checker");
+		assert.equal(toBlobs(feed)[0]!.title, "源码 checker");
 		const html = renderToStaticMarkup(<ActivitySection feed={feed} />);
-		assert.match(html, /Source checker/); assert.match(html, /Plugin worker/); assert.match(html, /lucide-bot/);
-		assert.match(html, /End Plugin worker in Source checker/);
-		assert.doesNotMatch(html, /Researcher|Demo builder|Figure maker|PDF reader/);
+		assert.match(html, /源码 checker/); assert.match(html, /插件 worker/); assert.match(html, /lucide-bot/);
+		assert.match(html, /结束“ 插件 worker in 源码 checker/);
+		assert.doesNotMatch(html, /Researcher|Demo builder|图示 maker|PDF reader/);
 		assert.equal(toBlobs({ jobs: [{ ...job, plugin: { ...job.plugin!, label: undefined } }] })[0]!.title, "check_sources");
-		assert.equal(toBlobs({ jobs: [{ ...job, plugin: undefined }] })[0]!.title, "Plugin worker");
+		assert.equal(toBlobs({ jobs: [{ ...job, plugin: undefined }] })[0]!.title, "插件 worker");
 	});
 
 	it("extends the dispatch label map without assuming a built-in worker shape", () => {
 		const pending = renderToStaticMarkup(<DispatchCard kind="plugin" toolCallId="original-call" />);
-		assert.match(pending, /Plugin worker/); assert.match(pending, /Dispatched/);
+		assert.match(pending, /插件 worker/); assert.match(pending, /Dispatched/);
 		const active = renderToStaticMarkup(<JobsContext.Provider value={[job]}><DispatchCard kind="plugin" toolCallId="original-call" /></JobsContext.Provider>);
-		assert.match(active, /Source checker/);
+		assert.match(active, /源码 checker/);
 		for (const status of ["pending", "delivered"] as const) {
 			const done = renderToStaticMarkup(<JobsContext.Provider value={[{ ...job, status: "done", result, delivery: { kind: "result", status } }]}><DispatchCard kind="plugin" toolCallId="original-call" /></JobsContext.Provider>);
-			assert.match(done, /Source checker/); assert.match(done, /finished/);
+			assert.match(done, /源码 checker/); assert.match(done, /finished/);
 			assert.doesNotMatch(done, /delivered|dispatch-card/);
 		}
 	});

@@ -31,7 +31,7 @@ let writes: ModelsSettings[] = [];
 let snapshot: ReturnType<typeof useModelCatalog>;
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>((done) => { resolve = done; }); return { resolve, promise }; }
 const provider = { id: "fixture", envVar: "FIXTURE_KEY", label: "Fixture" };
-const a: ModelCatalogEntry = { id: "vendor/model:free", name: "Model free", provider: provider.id, input: ["text", "image"], reasoning: true, supportedLevels: ["off", "low", "high"], cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 8192, maxTokens: 1024 };
+const a: ModelCatalogEntry = { id: "vendor/model:free", name: "模型 free", provider: provider.id, input: ["text", "image"], reasoning: true, supportedLevels: ["off", "low", "high"], cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 8192, maxTokens: 1024 };
 const b: ModelCatalogEntry = { ...a, id: "claude-opus-5-5", name: "Claude Opus 5.5", supportedLevels: ["off", "medium"] };
 function catalog(connected = true): ModelCatalogResponse {
 	return {
@@ -232,7 +232,7 @@ test("blocked session recovery opens its ordinary picker, never changes Strong o
 	};
 	await warm(body); let selected: string | undefined;
 	await render(<><Reader /><StatsBar turns={[]} chatId="fixture" onModelChange={(id) => { selected = id; }} /></>);
-	assert.equal(selected, `${a.provider}:${a.id}`, "current session does not inherit a different Strong pin");
+	assert.equal(selected, `${a.provider}:${a.id}`, "current session does not inherit a different 高性能 pin");
 	assert.equal(selectedModelUnavailable(body, selected), true);
 	assert.deepEqual(sessionWrites, []);
 	await act(async () => openModelPicker());
@@ -243,7 +243,7 @@ test("blocked session recovery opens its ordinary picker, never changes Strong o
 	assert.equal(selected, `other:${b.id}`); assert.deepEqual(globals, { strong: body.slots.strong });
 });
 
-for (const result of ["override", "legacy", "http-failure", "network-failure"] as const) test(`known catalog never enforces provisional Strong on a pending session; session read ${result}`, async () => {
+for (const result of ["override", "legacy", "http-failure", "network-failure"] as const) test(`known catalog never enforces provisional 高性能 on a pending session; session read ${result}`, async () => {
 	installFetch(); const available = { ...b, provider: "other" }; const body = catalog();
 	body.models = [available]; body.providers = [{ id: "other", envVar: "OTHER_KEY", keyPresent: true }];
 	// Global Strong is unavailable, but this existing session owns a valid
@@ -263,7 +263,7 @@ for (const result of ["override", "legacy", "http-failure", "network-failure"] a
 	assert.ok(snapshot.catalog, "catalog is already known, not the deferred unknown-catalog case");
 	assert.equal(element("stats-model").textContent, "—▾");
 	assert.equal(identities.at(-1), undefined);
-	assert.equal(selectedModelUnavailable(snapshot.catalog, identities.at(-1)), false, "pending session cannot block Send using global Strong");
+	assert.equal(selectedModelUnavailable(snapshot.catalog, identities.at(-1)), false, "pending session cannot block 发送 using global 高性能");
 	await act(async () => {
 		if (result === "network-failure") rejectSession(new Error("fixture connection failure"));
 		else if (result === "http-failure") resolveSession(Response.json({ error: "fixture unavailable" }, { status: 503 }));
@@ -271,7 +271,7 @@ for (const result of ["override", "legacy", "http-failure", "network-failure"] a
 	});
 	const expected = result === "legacy" ? `${a.provider}:${a.id}` : result === "override" ? `other:${b.id}` : undefined;
 	assert.equal(identities.at(-1), expected);
-	assert.equal(selectedModelUnavailable(snapshot.catalog, identities.at(-1)), result === "legacy", "only a confirmed legacy record may inherit the unavailable Strong pin");
+	assert.equal(selectedModelUnavailable(snapshot.catalog, identities.at(-1)), result === "legacy", "only a confirmed legacy record may inherit the unavailable 高性能 pin");
 	assert.equal(document.querySelector('[data-testid="model-menu"]'), null);
 	assert.deepEqual(writes, []);
 });
@@ -312,14 +312,14 @@ test("cache retention is hidden by default, slot-specific, resettable, and prese
 		return <AgentSection agent={undefined} models={models} compaction={undefined} onCompactionChange={() => true} onSectionChange={() => true} onModelsChange={(next) => { changes.push(next); setModels(next); }} />;
 	}
 	await render(<Settings />); await answer(1, catalog());
-	assert.equal(element("models-advanced").textContent, "Show advanced settings");
+	assert.equal(element("models-advanced").textContent, "显示高级设置");
 	assert.equal(element("models-advanced").getAttribute("aria-expanded"), "false");
 	assert.equal(document.querySelector('[data-testid="slot-cache-strong"]'), null);
 	assert.equal(changes.length, 0, "mounting untouched controls writes nothing");
 	await click("models-advanced");
-	assert.equal(element("models-advanced").textContent, "Hide advanced settings");
+	assert.equal(element("models-advanced").textContent, "收起高级设置");
 	assert.equal(element("slot-cache-strong").textContent, "Cache: long▾");
-	assert.equal(element("slot-cache-cheap").textContent, "Cache: default▾");
+	assert.equal(element("slot-cache-cheap").textContent, "缓存：默认▾");
 	assert.equal(element("slot-cache-vision").textContent, "Cache: not requested▾");
 	await click("slot-cache-strong");
 	const escape = new dom.window.Event("keydown", { bubbles: true, cancelable: true });
@@ -329,7 +329,7 @@ test("cache retention is hidden by default, slot-specific, resettable, and prese
 	assert.equal(escape.defaultPrevented, true, "Escape is claimed before the outer dialog's document listener");
 	for (const value of ["short", "none", "long", "default"]) {
 		await click("slot-cache-strong");
-		assert.match(element("slot-cache-menu-strong").textContent ?? "", /Providers may still cache automatically/);
+		assert.match(element("slot-cache-menu-strong").textContent ?? "", /服务商 may still cache automatically/);
 		assert.match(element("slot-cache-menu-strong").textContent ?? "", /does not guarantee a cache hit/);
 		await click(`cache-retention-option-${value}`);
 		assert.equal(changes.at(-1)?.strong?.cacheRetention, value === "default" ? undefined : value);

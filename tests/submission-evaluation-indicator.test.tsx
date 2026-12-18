@@ -21,11 +21,11 @@ async function fixture(kind: "question" | "practice", enabled = true) {
 	const question: PluginQuestionSnapshot = {
 		protocolVersion: enabled ? 2 : 1, ...(enabled ? { requiresGrading: true as const } : {}),
 		questionId: "q", pluginId: "arbitrary-plugin", typeId: "custom", label: "Custom", variant: "probe", contractVersion: 1, occurrence,
-		input: { question: "Question", payload }, questionSchema: { type: "object" }, answerSchema: { type: "string" }, showThinking: true, requiresAnswerRefinement: false,
+		input: { question: "问题", payload }, questionSchema: { type: "object" }, answerSchema: { type: "string" }, showThinking: true, requiresAnswerRefinement: false,
 	};
 	const problem: PluginProblemSnapshot = {
 		protocolVersion: 1, problemId: "p", pluginId: "arbitrary-plugin", typeId: "custom", label: "Custom", contractVersion: 1,
-		input: { statement: "Problem", mode: "composition", modelSolution: "Committed solution", payload },
+		input: { statement: "题目", mode: "composition", modelSolution: "Committed solution", payload },
 		problemSchema: { type: "object" }, submissionSchema: { type: "string" }, requiresProcessing: enabled, requiresSubmissionRefinement: false,
 	};
 	const messages = (kind === "question" ? [{ id: "pose", role: "assistant", content: [{ type: "toolCall", id: "call", name: occurrence.toolName, arguments: question.input }], lhQuestions: { "0": question } }]
@@ -56,19 +56,19 @@ for (const kind of ["question", "practice"] as const) {
 		const sending = f.model.send(f.input, () => { accepted++; assert.equal(f.model.getState().evaluating, false); });
 		assert.equal(f.model.status, "submitted"); assert.equal(f.model.readyRef, false);
 		assert.equal(f.model.getState().evaluating, true);
-		assert.equal(f.frames.find(frame => frame.status === "submitted")!.evaluating, true, "No initial Thinking frame for an evaluating action");
+		assert.equal(f.frames.find(frame => frame.status === "submitted")!.evaluating, true, "No initial 思考中 frame for an evaluating action");
 		assert.equal(await f.model.send(f.input), false); assert.equal(f.posts.length, 1, "Busy gate is unchanged");
 		assert.equal(accepted, 0, "Evaluation is not acceptance");
 		f.posts[0]!.resolve(Response.json({ ok: true }));
 		await f.streamStarted.promise;
 		assert.equal(accepted, 1); assert.equal(f.model.status, "submitted");
-		assert.equal(f.model.getState().evaluating, false, "Thinking covers the provider/stream connection gap");
+		assert.equal(f.model.getState().evaluating, false, "思考中 covers the provider/stream connection gap");
 		f.streams[0]!.resolve(new Response("data: [DONE]\n\n")); await sending;
 		assert.equal(f.model.status, "ready"); assert.equal(f.model.getState().evaluating, false);
 		assert.equal(f.draft.thinking, "retained draft thinking", "Presentation never clears learner input");
 	});
 
-	test(`${kind}: no optional step keeps Thinking despite misleading plugin payload fields`, async () => {
+	test(`${kind}: no optional step keeps 思考中 despite misleading plugin payload fields`, async () => {
 		const f = await fixture(kind, false); const sending = f.model.send(f.input);
 		assert.equal(f.posts.length, 1); assert.equal(f.model.status, "submitted");
 		assert.equal(f.model.getState().evaluating, false);
@@ -103,7 +103,7 @@ for (const kind of ["question", "practice"] as const) {
 		assert.equal(f.model.getState().evaluating, false); assert.equal(f.model.status, "error");
 	});
 
-	test(`${kind}: returning-view reattach retains Thinking while a local POST is detached`, async () => {
+	test(`${kind}: returning-view reattach retains 思考中 while a local POST is detached`, async () => {
 		const f = await fixture(kind); const sending = f.model.send(f.input);
 		assert.equal(f.model.getState().evaluating, true);
 		const attaching = f.model.resumeStream(false); await f.streamStarted.promise;
@@ -123,10 +123,10 @@ test("ordinary text submission keeps the existing Thinking placeholder", async (
 	assert.equal(model.getState().evaluating, false);
 });
 
-for (const evaluating of [true, false]) test(`pending indicator renders one unchanged spinner with ${evaluating ? "Evaluating" : "Thinking"} visible and accessible labels`, () => {
+for (const evaluating of [true, false]) test(`pending indicator renders one unchanged spinner with ${evaluating ? "正在评估" : "思考中"} visible and accessible labels`, () => {
 	const html = renderToStaticMarkup(<PendingTurnIndicator evaluating={evaluating} />);
 	assert.equal((html.match(/data-testid="braille-spinner"/g) ?? []).length, 1);
-	assert.match(html, new RegExp(`aria-label="${evaluating ? "Evaluating" : "Thinking"}"`));
-	assert.ok(html.includes(evaluating ? "EVALUATING…" : "THINKING…"));
-	assert.ok(!html.includes(evaluating ? "THINKING…" : "EVALUATING…"));
+	assert.match(html, new RegExp(`aria-label="${evaluating ? "正在评估" : "思考中"}"`));
+	assert.ok(html.includes(evaluating ? "正在评估…" : "思考中…"));
+	assert.ok(!html.includes(evaluating ? "思考中…" : "正在评估…"));
 });

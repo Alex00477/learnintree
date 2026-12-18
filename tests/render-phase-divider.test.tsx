@@ -20,7 +20,7 @@ describe("PhaseChip (header)", () => {
 		for (const [phase, label] of [
 			["probe", "Probing"],
 			["plan", "Planning"],
-			["teach", "Teaching"],
+			["teach", "学习"],
 		] as const) {
 			const html = renderToStaticMarkup(<PhaseChip phase={phase} />);
 			assert.ok(html.includes('data-testid="phase-chip"'));
@@ -50,7 +50,7 @@ describe("PhaseDivider (transcript boundary)", () => {
 	it("the plan seam: monochrome dotted rules + node count", () => {
 		const html = renderToStaticMarkup(<PhaseDivider phase="plan" nodeCount={3} />);
 		assert.ok(html.includes('data-testid="phase-divider-plan"'));
-		assert.match(html, /Plan · 3 nodes/);
+		assert.match(html, /计划 · 3 nodes/);
 		assert.ok(html.includes("border-dotted"), "dotted rule");
 		assert.ok(html.includes("border-border"), "monochrome rule");
 		assert.ok(!html.includes("border-phase-"), "phase-colored rules are retired");
@@ -59,7 +59,7 @@ describe("PhaseDivider (transcript boundary)", () => {
 	it("the teach seam: monochrome rule, no count", () => {
 		const html = renderToStaticMarkup(<PhaseDivider phase="teach" />);
 		assert.ok(html.includes('data-testid="phase-divider-teach"'));
-		assert.match(html, /Teaching/);
+		assert.match(html, /学习/);
 		assert.ok(!html.includes("border-phase-"));
 		assert.ok(!html.includes("text-phase-"));
 		assert.ok(!html.includes("nodes"));
@@ -67,7 +67,7 @@ describe("PhaseDivider (transcript boundary)", () => {
 
 	it("singular node count", () => {
 		const html = renderToStaticMarkup(<PhaseDivider phase="plan" nodeCount={1} />);
-		assert.match(html, /Plan · 1 node\b/);
+		assert.match(html, /计划 · 1 node\b/);
 	});
 
 	it("a plan seam without a count still labels itself", () => {

@@ -30,7 +30,7 @@ for (const overflow of [false, true]) test(`top-bar ${overflow ? "overflow" : "i
     captured = action.view; await pending; after = action.view;
   } }); ctx.placeAction({ id: "view", actionId: "view", location: "top-bar", sessions: ["teaching"] }); } }, <Chrome />);
   try {
-    if (overflow) { await fixture.resize(120); await fixture.click(fixture.document.querySelector<HTMLElement>('[aria-label="More plugin actions"]')!); }
+    if (overflow) { await fixture.resize(120); await fixture.click(fixture.document.querySelector<HTMLElement>('[aria-label="更多插件操作"]')!); }
     (data.composer as { text: string }).text = "newer draft, without a render";
     await fixture.click(fixture.document.querySelector<HTMLElement>('[data-plugin-action="fixture/view"]')!);
     assert.equal(captured?.composer.text, "newer draft, without a render"); assert.equal(captured?.sessionId, "one");
@@ -41,13 +41,13 @@ for (const overflow of [false, true]) test(`top-bar ${overflow ? "overflow" : "i
   } finally { resolve(); await fixture.close(); }
 });
 
-for (const overflow of [false, true]) test(`question typing refreshes ${overflow ? "overflow" : "inline"} plugin actions after Strict Mode reconnection without rendering the session or transcript`, async () => {
+for (const overflow of [false, true]) test(`question typing refreshes ${overflow ? "overflow" : "inline"} plugin actions after Strict 模式 reconnection without rendering the session or transcript`, async () => {
   let ownerRenders = 0, transcriptRenders = 0;
   let refreshRefForTest!: React.RefObject<(() => void) | null>;
   const connections: Array<(() => void) | null> = [];
   const captured: string[] = [];
   const data = source();
-  const input = { question: "Explain the result", correctAnswer: "Reference answer" };
+  const input = { question: "解释 the result", correctAnswer: "Reference answer" };
   function Transcript() { transcriptRenders++; return <div>Unchanged lesson</div>; }
   function Session() {
     ownerRenders++;
@@ -81,11 +81,11 @@ for (const overflow of [false, true]) test(`question typing refreshes ${overflow
     ctx.placeAction({ id: "draft", actionId: "draft", location: "top-bar", sessions: ["teaching"] });
   } }, <Session />, { strictMode: true });
   try {
-    assert.ok(connections.length >= 2, "Strict Mode must exercise effect reconnection");
+    assert.ok(connections.length >= 2, "Strict 模式 must exercise effect reconnection");
     assert.ok(connections[0]);
     assert.ok(refreshRefForTest.current);
     assert.notEqual(refreshRefForTest.current, connections[0], "reconnection must register a fresh refresh callback");
-    if (overflow) { await fixture.resize(120); await fixture.click(fixture.document.querySelector<HTMLElement>('[aria-label="More plugin actions"]')!); }
+    if (overflow) { await fixture.resize(120); await fixture.click(fixture.document.querySelector<HTMLElement>('[aria-label="更多插件操作"]')!); }
     const button = () => fixture.document.querySelector<HTMLButtonElement>('[data-plugin-action="fixture/draft"]')!;
     assert.equal(button().disabled, true);
     const baseline = { owner: ownerRenders, transcript: transcriptRenders };

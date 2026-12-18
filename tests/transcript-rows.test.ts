@@ -4,9 +4,9 @@ import { isSubagentSteer, newestLearnerTurnFrom } from "../components/transcript
 import { newBranchContextMessage, newUserMessage, type LhMarkerMessage } from "../src/core/native-messages.ts";
 import { projectView, type LhViewMessage } from "../src/core/view.ts";
 
-const learner = newUserMessage("Explain this step.");
+const learner = newUserMessage("解释 this step.");
 const answer: LhViewMessage = { id: "answer", role: "assistant", parts: [{ type: "text", text: "Here is the next step." }] };
-const context = newBranchContextMessage("Explain the current step in the session context.");
+const context = newBranchContextMessage("解释 the current step in the session context.");
 
 for (const customType of ["subagent-steer", "subagent-abort"] as const) {
 	test(`projected ${customType} does not end the newest learner turn`, () => {

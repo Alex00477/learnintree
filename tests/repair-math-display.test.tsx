@@ -161,7 +161,7 @@ describe("practice display surfaces", () => {
 		assert.equal(raw.statement, 17, "saved arguments retain the number");
 		const messages = [
 			{ id: "numeric_pose", role: "assistant", content: [call], timestamp: 1 },
-			{ id: "numeric_ack", role: "toolResult", toolCallId: call.id, toolName: "problem", content: [{ type: "text", text: "Problem posed" }], details: null, isError: false, timestamp: 2 },
+			{ id: "numeric_ack", role: "toolResult", toolCallId: call.id, toolName: "problem", content: [{ type: "text", text: "题目 posed" }], details: null, isError: false, timestamp: 2 },
 		] as unknown as LhMessage[];
 		const before = structuredClone(messages);
 		const active = activeProblemOf(messages);
@@ -199,7 +199,7 @@ describe("practice display surfaces", () => {
 		assert.ok(preview.includes(doubled));
 		assert.deepEqual(math(preview).annotations, []);
 		const dismissed = renderToStaticMarkup(<ConcludeCard part={part({ outcome: "dismissed", verdict: doubled }, { reveal: doubled })} />);
-		assert.ok(dismissed.includes("Problem dismissed."));
+		assert.ok(dismissed.includes("题目已关闭。"));
 		assert.deepEqual(math(dismissed).annotations, []);
 		const plain = math(renderToStaticMarkup(<MessageResponse>{doubled}</MessageResponse>));
 		assert.deepEqual(plain.annotations, [doubled.slice(1, -1)]);
@@ -225,11 +225,11 @@ describe("practice display surfaces", () => {
 		const input = { statement: doubled, modelSolution: `COMMITTED ${quadrupled}` };
 		const messages = [
 			{ ...stamps, id: "a1", role: "assistant", content: [{ type: "toolCall", id: "p1", name: "problem", arguments: input }] },
-			{ id: "r1", role: "toolResult", toolCallId: "p1", toolName: "problem", content: [{ type: "text", text: "Problem posed" }], details: null, isError: false, timestamp: 2 },
+			{ id: "r1", role: "toolResult", toolCallId: "p1", toolName: "problem", content: [{ type: "text", text: "题目 posed" }], details: null, isError: false, timestamp: 2 },
 		] as unknown as LhMessage[];
 		const concluded = [...messages,
 			{ ...stamps, id: "a2", role: "assistant", content: [{ type: "toolCall", id: "c1", name: "conclude", arguments: { outcome: "solved", verdict: doubled } }] },
-			{ id: "r2", role: "toolResult", toolCallId: "c1", toolName: "conclude", content: [{ type: "text", text: "Problem concluded" }], details: null, isError: false, timestamp: 3 },
+			{ id: "r2", role: "toolResult", toolCallId: "c1", toolName: "conclude", content: [{ type: "text", text: "题目 concluded" }], details: null, isError: false, timestamp: 3 },
 		] as unknown as LhMessage[];
 		const before = structuredClone(concluded);
 		const history = structuredClone(toLlmMessages(concluded));
