@@ -16,9 +16,7 @@ import { Hint } from "@/components/ui/hint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { buildSessionTree, flattenSessionTree, folderDeletionScope, placementOf, type FolderDeletionScope, type SessionTreeNode } from "@/src/core";
-import { branchColorOf } from "@/src/core/branches";
-import { fuzzyScore } from "@/src/core/fuzzy";
+import { branchColorOf, buildSessionTree, flattenSessionTree, folderDeletionScope, fuzzyScore, placementOf, type FolderDeletionScope, type SessionTreeNode } from "@/src/core";
 import { useSourceDirectory } from "@/components/source-directory";
 import { NewFolderRow, SidebarFolderRow, SidebarFolderRule, SIDEBAR_COMPACT_ROW, sidebarNameFont, sidebarRail, sidebarRowBox, useOpenFolders, useSidebarDrop } from "@/components/sidebar-folders";
 import { useAppearance } from "@/components/settings/appearance";
@@ -228,11 +226,11 @@ export function SidebarToggle() {
 				open ? "w-0 -mr-3" : "w-9 mr-0 lh-closed-toggle",
 			)}
 		>
-			<Hint label="Open sidebar" action="toggle-sidebar">
+			<Hint label="展开侧边栏" action="toggle-sidebar">
 			<Button
 				variant="ghost"
 				size="icon"
-				aria-label="Open sidebar"
+				aria-label="展开侧边栏"
 				aria-hidden={open}
 				tabIndex={open ? -1 : 0}
 				onClick={toggle}
@@ -292,12 +290,12 @@ export function timeAgo(iso: string, now = new Date()): string {
  *  still rides the API payload, so this is a one-line flip back if it's
  *  ever wanted. */
 function sessionMeta(chat: ChatListItem): string {
-	if (chat.compacting) return `Compacting context · ${timeAgo(chat.updatedAt)}`;
-	if (chat.pendingQuestion) return `Waiting for input · ${timeAgo(chat.updatedAt)}`;
+	if (chat.compacting) return `正在压缩上下文 · ${timeAgo(chat.updatedAt)}`;
+	if (chat.pendingQuestion) return `等待作答 · ${timeAgo(chat.updatedAt)}`;
 	if ((chat.kind ?? "teach") === "practice" && chat.pendingProblem) {
-		return `Problem waiting · ${timeAgo(chat.updatedAt)}`;
+		return `等待练习作答 · ${timeAgo(chat.updatedAt)}`;
 	}
-	if (chat.busy) return "Working…";
+	if (chat.busy) return "处理中…";
 	return timeAgo(chat.updatedAt);
 }
 
@@ -353,7 +351,7 @@ export function SessionRow({
 			    was left of the name; right-aligned keeps the titles flush with
 			    the teaching rows and reads cleaner. */}
 			{(chat.kind ?? "teach") === "practice" && (
-				<DumbbellIcon className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Practice session" />
+				<DumbbellIcon className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="练习会话" />
 			)}
 		</button>
 	);
@@ -403,7 +401,7 @@ export function RenameRow({ chat, onCommit, onCancel, depth = 0, compact = false
 							onCancel();
 						}
 					}}
-					aria-label="Rename session"
+					aria-label="重命名会话"
 					data-testid="session-rename-input"
 					className={cn("w-full min-w-0 truncate border-0 border-b border-border bg-transparent px-0 text-foreground outline-none", compact ? sidebarNameFont(true) : "lh-input")}
 				/>
@@ -781,8 +779,8 @@ function SessionsSidebar() {
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(scope),
 			})
-				.then(async (res) => { if (!res.ok) reportFolderFailure(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Could not delete the folder (${res.status}).`); })
-				.catch(() => reportFolderFailure("Could not delete the folder — network error."));
+				.then(async (res) => { if (!res.ok) reportFolderFailure(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `无法删除文件夹（${res.status}）。`); })
+				.catch(() => reportFolderFailure("无法删除文件夹：网络错误。"));
 			return;
 		}
 		const copy = folderDeleteCopy({
@@ -907,23 +905,23 @@ function SessionsSidebar() {
 					    same size-9 chip geometry, same hover:bg-accent treatment. */}
 					<Hint
 						// The Home shortcut is also available as ⌘G.
-						label="Home"
+						label="主页"
 						action="jump-home"
 						side="right"
 					>
 						<Link
 							href="/"
-							aria-label="Home"
+							aria-label="主页"
 							className="lh-no-drag flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
 						>
 							<LhMark className="size-6" />
 						</Link>
 					</Hint>
-					<Hint label="Close sidebar" action="toggle-sidebar">
+					<Hint label="收起侧边栏" action="toggle-sidebar">
 						<Button
 							variant="ghost"
 							size="icon"
-							aria-label="Close sidebar"
+							aria-label="收起侧边栏"
 							onClick={toggle}
 							className="lh-no-drag"
 						>
@@ -937,30 +935,30 @@ function SessionsSidebar() {
 					<button
 						type="button"
 						data-testid="new-session"
-						title="Teaching"
+						title="学习"
 						onClick={() => void newSession()}
 						className="flex min-w-0 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 					>
 						<PlusIcon className="size-3 shrink-0" />
-						<span className="min-w-0 truncate">Teaching</span>
-						<span className="sr-only">create a new teaching session</span>
+						<span className="min-w-0 truncate">学习</span>
+						<span className="sr-only">新建学习会话</span>
 					</button>
 					<button
 						type="button"
 						data-testid="new-session-practice"
-						title="Practice"
+						title="练习"
 						onClick={() => router.push("/chat/new?mode=practice")}
 						className="flex min-w-0 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 					>
 						<DumbbellIcon className="size-3 shrink-0" />
-						<span className="min-w-0 truncate">Practice</span>
-						<span className="sr-only">create a new practice session</span>
+						<span className="min-w-0 truncate">练习</span>
+						<span className="sr-only">新建练习会话</span>
 					</button>
 				</PluginSidebarActions>
 
 				<div className="mx-3 mb-2 flex items-center gap-2">
-					<span className="text-xs uppercase tracking-widest text-muted-foreground/70">Sessions</span>
-					<Hint label="Search sessions" action="sessions-search" side="bottom">
+					<span className="text-xs uppercase tracking-widest text-muted-foreground/70">会话</span>
+					<Hint label="搜索会话" action="sessions-search" side="bottom">
 					<span className="relative flex-1">
 						<Input
 							ref={searchRef}
@@ -1012,18 +1010,18 @@ function SessionsSidebar() {
 									e.currentTarget.blur();
 								}
 							}}
-							placeholder="Search…"
-							aria-label="Search sessions"
+							placeholder="搜索…"
+							aria-label="搜索会话"
 							className="h-6 rounded-sm border-border bg-background pl-6 text-xs placeholder:text-muted-foreground/60"
 						/>
 						<SearchIcon className="pointer-events-none absolute left-1.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground/70" />
 					</span>
 					</Hint>
 					{organization && (
-						<Hint label="Add folder" side="bottom">
+						<Hint label="新建文件夹" side="bottom">
 							<button
 								type="button"
-								aria-label="Add folder"
+								aria-label="新建文件夹"
 								data-testid="sidebar-add-folder"
 								onClick={() => setCreatingFolder({ parentId: null })}
 								className="flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -1038,7 +1036,7 @@ function SessionsSidebar() {
 				    2026-10-05 — moved below the search): it scopes what the
 				    list shows, so it sits directly above it as a caption row;
 				    search stays the top muscle-memory target. Order: Teaching /
-				    Practice / All — the real modes first, "All" as the escape
+				    Practice / All — the real modes first, "全部" as the escape
 				    hatch on the right, mirroring the create-buttons above.
 				    Persisted client-side. */}
 				<div data-testid="session-kind-filter-band" className="pb-2">
@@ -1056,7 +1054,7 @@ function SessionsSidebar() {
 									: "text-muted-foreground hover:text-foreground",
 							)}
 						>
-							{f === "teach" ? "Teaching" : f === "all" ? "All" : "Practice"}
+							{f === "teach" ? "学习" : f === "all" ? "全部" : "练习"}
 						</button>
 					))}
 				</div>
@@ -1065,7 +1063,7 @@ function SessionsSidebar() {
 				{folderFailure && (
 					<div role="alert" data-testid="sidebar-folder-error" className="mx-3 mt-2 flex items-start gap-2 text-xs text-error">
 						<span className="min-w-0 flex-1">{folderFailure}</span>
-						<button type="button" onClick={clearFolderFailure} className="shrink-0 text-muted-foreground hover:text-foreground">Dismiss</button>
+						<button type="button" onClick={clearFolderFailure} className="shrink-0 text-muted-foreground hover:text-foreground">关闭</button>
 					</div>
 				)}
 
@@ -1082,15 +1080,15 @@ function SessionsSidebar() {
 						</div>
 					)}
 					{rows === null ? (
-						<div className="px-4 py-4 text-xs text-muted-foreground">Loading…</div>
+						<div className="px-4 py-4 text-xs text-muted-foreground">正在加载…</div>
 					) : rows.length === 0 && (
 						<div className="px-4 py-4 text-xs text-muted-foreground">
-							{query.trim() ? "No sessions match." : "No sessions yet."}
+							{query.trim() ? "没有匹配的会话。" : "还没有会话。"}
 						</div>
 					)}
 					{/* Empty space below the list: drop here to move out of all folders. */}
 					{organization && (
-						<div data-testid="sidebar-root-drop" aria-label="Move outside folders" data-drop-active={folderDrop.dropTarget === null}
+						<div data-testid="sidebar-root-drop" aria-label="移出文件夹" data-drop-active={folderDrop.dropTarget === null}
 							className={cn("min-h-16 flex-1 transition-colors", folderDrop.dropTarget === null && "bg-accent/30")}
 							{...folderDrop.dropProps(null)} />
 					)}
@@ -1107,16 +1105,14 @@ function SessionsSidebar() {
 					    New session — quiet, bottom-pinned, opens the centered
 					    dialog (also mod+, in the keyboard registry). */}
 					<div className="px-3 pb-3 pt-1">
-						<Hint label="Settings" action="open-settings" side="right">
+						<Hint label="设置" action="open-settings" side="right">
 							<button
 								type="button"
 								onClick={() => openSettings()}
 								data-testid="settings-entry"
 								className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 							>
-								<SettingsIcon className="size-3" />
-								Settings
-							</button>
+								<SettingsIcon className="size-3" />设置</button>
 						</Hint>
 					</div>
 				</div>
@@ -1141,9 +1137,7 @@ function SessionsSidebar() {
 								setCtxChatId(null);
 							}}
 							className="flex items-center rounded-lg px-2.5 py-1.5 text-left text-foreground transition-colors hover:bg-accent"
-						>
-							Rename
-						</button>
+						>重命名</button>
 						{/* Export as Markdown (owner, release polish 2026-10-06): the
 					    session-markdown engine's user-facing debut — same-origin
 						    anchor download; the route's Content-Disposition names the
@@ -1163,9 +1157,7 @@ function SessionsSidebar() {
 								a.remove();
 							}}
 							className="flex items-center rounded-lg px-2.5 py-1.5 text-left text-foreground transition-colors hover:bg-accent"
-						>
-							Export as Markdown…
-						</button>
+						>导出为 Markdown…</button>
 						<button
 							type="button"
 							data-testid="ctx-delete"
@@ -1175,9 +1167,7 @@ function SessionsSidebar() {
 								setCtxChatId(null);
 							}}
 							className="flex items-center rounded-lg px-2.5 py-1.5 text-left text-muted-foreground/80 transition-colors hover:bg-accent hover:text-foreground"
-						>
-							Delete…
-						</button>
+						>删除…</button>
 					</MenuShell>
 				)}
 
@@ -1196,9 +1186,7 @@ function SessionsSidebar() {
 							data-testid="folder-ctx-rename"
 							onClick={() => { setRenamingFolderId(ctxFolderId); setCtxFolderId(null); }}
 							className="flex items-center rounded-lg px-2.5 py-1.5 text-left text-foreground transition-colors hover:bg-accent"
-						>
-							Rename
-						</button>
+						>重命名</button>
 						<button
 							type="button"
 							data-testid="folder-ctx-new-subfolder"
@@ -1210,17 +1198,13 @@ function SessionsSidebar() {
 								setCreatingFolder({ parentId: id });
 							}}
 							className="flex items-center rounded-lg px-2.5 py-1.5 text-left text-foreground transition-colors hover:bg-accent"
-						>
-							New subfolder
-						</button>
+						>新建子文件夹</button>
 						<button
 							type="button"
 							data-testid="folder-ctx-delete"
 							onClick={() => deleteFolder(ctxFolderId)}
 							className="flex items-center rounded-lg px-2.5 py-1.5 text-left text-muted-foreground/80 transition-colors hover:bg-accent hover:text-foreground"
-						>
-							Delete
-						</button>
+						>删除</button>
 					</MenuShell>
 				)}
 

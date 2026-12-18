@@ -79,7 +79,7 @@ export function EditableSourceName({ name, initiallyEditing = false, inputClassN
 		ref={inputRef}
 		autoFocus={initiallyEditing}
 		value={value}
-		aria-label={name ? `Rename ${name}` : "New folder name"}
+		aria-label={name ? `重命名文件夹 ${name}` : "新文件夹名称"}
 		className={cn("min-w-0 flex-1 bg-transparent outline-none", inputClassName)}
 		disabled={saving}
 		onClick={(event) => event.stopPropagation()}

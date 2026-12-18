@@ -34,11 +34,11 @@ import { PathText } from "@/components/file-path-chip";
  *  EARLY. In-card rows (on the card's own background) take NO band —
  *  the accent step read too light (owner verdict); rail only, identical
  *  heights (`inCard`). Every row, in a card or not, starts at the
- *  Appearance "Your thinking" setting; ⌘T (toggle-user-thinking) sets
+ *  Appearance "你的思路" setting; ⌘T (toggle-user-thinking) sets
  *  every row through the disclosure store. */
 
 export function ThinkingBlock({
-	label = "YOUR THINKING",
+	label = "你的思路",
 	text,
 	images,
 	testId,

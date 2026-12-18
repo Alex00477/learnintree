@@ -273,7 +273,7 @@ export function ModelControl({ chatId, onModelChange }: { chatId?: string; onMod
 	return (
 		<div ref={containerRef} className="relative flex items-center gap-1.5" data-testid="model-control">
 			<Hint
-				label={effectiveId ? `${effectiveProvider ? `${effectiveProvider}:` : ""}${effectiveId}` : "Model selector"}
+				label={effectiveId ? `${effectiveProvider ? `${effectiveProvider}:` : ""}${effectiveId}` : "模型选择器"}
 				action="open-model-picker"
 				side="bottom"
 			>
@@ -284,10 +284,10 @@ export function ModelControl({ chatId, onModelChange }: { chatId?: string; onMod
 				>{effectiveId ? prettyModel(effectiveId) : "—"}</ModelPickerPill>
 			</Hint>
 			<Hint
-				// "Thinking" + its real shortcut via the registry (owner interlude
+				// "思考中" + its real shortcut via the registry (owner interlude
 				// 2026-09-25): ⇧⇥ cycles the level, so "Thinking (⇧⇥)" —
 				// rebind-live like every Hint suffix.
-				label="Thinking"
+				label="思考中"
 				action="cycle-thinking"
 				side="bottom"
 			>
@@ -319,10 +319,10 @@ export function ModelControl({ chatId, onModelChange }: { chatId?: string; onMod
 						onPick={pickModel}
 						footer={
 							catalog && catalog.models.length === 0
-								? "No models — add a provider key in Keys"
+								? "没有可用模型，请先在“密钥”中添加服务商 API 密钥"
 								: chatId
-									? "This session's model"
-									: "Strong tier — the default for new sessions"
+									? "当前会话使用的模型"
+									: "强力模型 — 新会话的默认选择"
 						}
 					/>
 				</MenuShell>
@@ -339,7 +339,7 @@ export function ModelControl({ chatId, onModelChange }: { chatId?: string; onMod
 						levels={catalog ? levels : []}
 						effectiveLevel={effectiveLevel}
 						onPick={(level) => apply(effectiveProvider ?? "", effectiveId ?? "", level as ThinkingLevel)}
-						empty={catalog ? (effectiveId ? `${prettyModel(effectiveId)} has no thinking levels.` : "Pick a model first.") : "Loading…"}
+						empty={catalog ? (effectiveId ? `${prettyModel(effectiveId)}没有可用的思考强度。` : "请先选择模型。") : "正在加载…"}
 						footer="Levels this model actually supports"
 					/>
 					{error && <div className="mt-1 text-destructive">{error}</div>}

@@ -1,7 +1,7 @@
 /** Compile-only public SDK contract checks; included by strict typecheck.
  * No host implementation imports and no runtime test or provider calls. */
 import type {
-  PluginBackendContext, PluginBadgeProps, PluginButtonColors, PluginButtonColorState, PluginButtonProps, PluginFrontendContext, PluginKnowledgePickerProps, PluginSettingsRow,
+  PluginBackendContext, PluginBadgeProps, PluginButtonColors, PluginButtonColorState, PluginButtonProps, PluginFrontendContext, PluginSettingsRow,
   PluginStandardComposerProps, PluginSurfaceProps, PluginSurfaceTarget, PluginTreeProps, PluginUi, PluginWidgetHandle, PluginWidgetOptions,
 } from "learnharness-plugin-api";
 import type { mountGallery } from "../src/gallery.ts";
@@ -33,8 +33,6 @@ export type BadgeHasOnlyTextAndColor = Assert<Equal<keyof PluginBadgeProps, "tex
 export type BadgeTextStaysRequired = Assert<Equal<{} extends Pick<PluginBadgeProps, "text"> ? true : false, false>>;
 export type BadgeColorIsOptional = Assert<Equal<PluginBadgeProps["color"], string | undefined>>;
 export type BadgeUpdatesRemainControlled = Assert<Equal<Parameters<ReturnType<PluginUi["mountBadge"]>["update"]>[0], Partial<PluginBadgeProps>>>;
-export type KnowledgeSelectionUsesStableIds = Assert<Equal<PluginKnowledgePickerProps["value"], readonly string[]>>;
-export type KnowledgeContextRemainsHostOwned = Assert<Equal<keyof PluginKnowledgePickerProps, "value" | "onChange" | "disabled">>;
 export type SettingsCoverFiveTypes = Assert<Equal<PluginSettingsRow["type"], "toggle" | "text" | "dropdown" | "number" | "slider">>;
 export type PresetReadinessRemainsOptional = Assert<Equal<PluginStandardComposerProps["composer"]["canSend"], boolean | undefined>>;
 export type TreeMountConsumesPublicProps = Assert<Equal<Parameters<PluginUi["mountTree"]>[1], PluginTreeProps>>;

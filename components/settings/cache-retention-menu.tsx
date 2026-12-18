@@ -19,8 +19,8 @@ export function CacheRetentionMenu({ value, onPick }: {
 }) {
 	return <>
 		<div className="border-b border-border px-2 pb-2">
-			<p className="text-card-foreground">Cache retention</p>
-			<p className="mt-1 text-muted-foreground">Controls the cache-retention preference sent to Pi. Support and duration depend on the provider and model. This does not guarantee a cache hit.</p>
+			<p className="text-card-foreground">缓存保留</p>
+			<p className="mt-1 text-muted-foreground">设置发送给 Pi 的缓存保留偏好。是否支持以及保留时长取决于服务商和模型；这不保证一定命中缓存。</p>
 		</div>
 		{OPTIONS.map((option) => <button
 			key={option.value ?? "default"}

@@ -78,8 +78,8 @@ export function DraftShell({
 						<Conversation className="h-full min-w-0 flex-1" initial="instant">
 							<ConversationContent className="min-h-full gap-0 p-0">
 								<ConversationEmptyState
-									title={mode === "practice" ? "New practice session" : "New session"}
-									description={mode === "practice" ? "The practice coach will create exercises from the topic you describe." : "The teacher will open by probing what you already know."}
+									title={mode === "practice" ? "新建练习会话" : "新建学习会话"}
+									description={mode === "practice" ? "练习 agent 会根据你描述的主题生成题目。" : "老师会先了解你对这个主题已有多少认识。"}
 								/>
 							</ConversationContent>
 						</Conversation>
@@ -91,7 +91,7 @@ export function DraftShell({
 								<div data-attachment-composer="" className="pointer-events-auto overflow-hidden rounded-2xl border bg-card shadow-lg">
 									<Composer busy={busy} value={text} onChange={onChange} onSend={send} onStop={() => {}} canSend={text.trim().length > 0 || dictation.active}
 										inputRef={composerInputRef} autoFocus onEscape={dictation.active ? dictation.cancel : undefined}
-										placeholder={mode === "practice" ? "What do you want to practice?" : "What do you want to learn?"} />
+										placeholder={mode === "practice" ? "你想练习什么？" : "你想学习什么？"} />
 								</div>
 								<StatsBar dictationSlot={<DictationBar dictation={dictation} />} turns={[]} />
 							</div>
@@ -131,7 +131,7 @@ export function NewSession({ initialConfigured, mode = "teach" }: { initialConfi
 			.catch(() => { startingRef.current = false; setBusy(false); setStartError(true); });
 	}, [router, configured, zeroKeys, catalog, mode]);
 	const setupCta = zeroKeys ? <ZeroKeysPill inline onOpen={() => setSetupOpen(true)} /> : !configured ? (
-		<button type="button" data-testid="setup-cta" onClick={() => setSetupOpen(true)} className="rounded-sm border border-border bg-card px-3 py-1.5 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 hover:bg-accent cursor-pointer">Set up your models</button>
+		<button type="button" data-testid="setup-cta" onClick={() => setSetupOpen(true)} className="rounded-sm border border-border bg-card px-3 py-1.5 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 hover:bg-accent cursor-pointer">配置模型</button>
 	) : undefined;
 	return <>
 		<DraftShell busy={busy} startError={startError} text={text} onChange={applyText} onSend={send} mode={mode} setupCta={setupCta} />

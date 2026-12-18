@@ -85,11 +85,11 @@ const QC_CONFIDENCE_VALUE = "w-[4ch] shrink-0 text-center font-mono text-sm tabu
 
 /** The question card's label: the tool's own name for probe-phase calls. */
 export function questionCardLabel(tool: string | undefined, kind: string, questionType: string | undefined): string {
-	if (tool === "probe") return "Probe";
-	if (tool === "recall") return "Recall";
-	if (kind === "quiz") return questionType === "predict" ? "Prediction" : "Check";
-	if (kind === "explain") return "Explain";
-	return "Question";
+	if (tool === "probe") return "摸底";
+	if (tool === "recall") return "回忆";
+	if (kind === "quiz") return questionType === "predict" ? "预测" : "练习";
+	if (kind === "explain") return "讲解";
+	return "问题";
 }
 
 /** What an answered card knows of the question it answered. Rendered
@@ -121,7 +121,7 @@ export function questionCardStandIn(doc: Document, c: QuestionCardContent): { qu
 	};
 	const contents = (live: HTMLElement) => [...live.childNodes].map((n) => (n instanceof HTMLElement ? cloneWithImageSizes(n) : n.cloneNode(true)));
 	const question = el("div", "",
-		el("div", QC_LABEL, c.label + (c.multiSelect ? " · select all that apply" : "")),
+		el("div", QC_LABEL, c.label + (c.multiSelect ? " · 可多选" : "")),
 		el("div", QC_QUESTION, ...contents(c.question)),
 	);
 	if (c.context) question.append(el("div", QC_CONTEXT, ...contents(c.context)));
@@ -133,7 +133,7 @@ export function questionCardStandIn(doc: Document, c: QuestionCardContent): { qu
 		if (letter) icon.append(el("span", QC_OPTION_LETTER, letter));
 		list.append(el("button", QC_OPTION_ROW, icon, el("span", "", ...contents(option))));
 	}
-	if (c.kind === "quiz") list.append(el("button", cn(QC_OPTION_ROW, "border-dashed"), mark(true), el("span", "", "I don't know")));
+	if (c.kind === "quiz") list.append(el("button", cn(QC_OPTION_ROW, "border-dashed"), mark(true), el("span", "", "我不知道")));
 	if (c.kind === "ask") {
 		const input = el("div", cn(pathInputClassName(true), QC_OTHER_INPUT));
 		input.dataset.empty = "true";
@@ -144,7 +144,7 @@ export function questionCardStandIn(doc: Document, c: QuestionCardContent): { qu
 	const confidence = c.kind === "quiz"
 		? el("div", CONFIDENCE_ROW_PAD,
 			el("div", QC_CONFIDENCE_ROW,
-				el("span", QC_CONFIDENCE_LABEL, "Confidence"),
+				el("span", QC_CONFIDENCE_LABEL, "信心度"),
 				el("div", QC_CONFIDENCE_TRACK),
 				el("span", QC_CONFIDENCE_VALUE, "50%")))
 		: null;
@@ -155,7 +155,7 @@ export function questionCardStandIn(doc: Document, c: QuestionCardContent): { qu
  * The question dock — a pending quiz/ask REPLACES the chat composer: the
  * persistent bottom blob morphs into the question. Two voices meet here:
  * the teacher's (question, options, explanation) and the learner's —
- * "Your thinking", a labeled composer-twin field for dumping reasoning,
+ * "你的思路", a labeled composer-twin field for dumping reasoning,
  * with Submit docked inside it exactly like the chat composer's send.
  *
  * The thinking field is the transfer channel of the whole product (wave-2):
@@ -273,7 +273,7 @@ export function QuestionDock({
 					label={
 						(canonical === "quiz" || canonical === "explain") &&
 						normalizeQuizType((parsed as { type?: unknown }).type) === "predict"
-							? "Prediction"
+							? "预测"
 							: undefined
 					}
 				/>
@@ -304,7 +304,7 @@ export function QuestionDock({
 }
 
 /** The collapsed strip. Two species (W5): "collapsed" is the scroll minimization
- *  (kind chip + one-liner + Answer ↓); "reveal" is the teach-check invitation —
+ *  (kind chip + one-liner + 回答 ↓); "reveal" is the teach-check invitation —
  *  a distinct, more inviting affordance, because it asks the learner to start
  *  something, not to resume something. */
 export function QuestionDockBar({
@@ -319,7 +319,7 @@ export function QuestionDockBar({
 	question: string;
 	onExpand: () => void;
 	variant?: "collapsed" | "reveal";
-	/** The kind chip's text (owner 2026-10-03): "Prediction" when a
+	/** The kind chip's text (owner 2026-10-03): "预测" when a
 	 *  predict-type quiz minimizes by scroll — predictions never use the
 	 *  reveal variant, but the scroll-collapse strip can still hide them. */
 	label?: string;
@@ -339,13 +339,13 @@ export function QuestionDockBar({
 					<PlayIcon className="size-3.5" />
 				</span>
 				<span className="min-w-0 flex-1">
-					<span className="block text-sm font-medium">Check your understanding</span>
+					<span className="block text-sm font-medium">检验理解</span>
 					<span className="block text-xs text-muted-foreground">
 						<QuestionPreview>{question}</QuestionPreview>
 					</span>
 				</span>
 				<span className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
-					Open <ChevronRightIcon className="size-3.5" />
+					展开 <ChevronRightIcon className="size-3.5" />
 				</span>
 			</button>
 		);
@@ -360,13 +360,13 @@ export function QuestionDockBar({
 			<span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
 				{label ??
 							toolLabel ??
-							(toolName === "quiz" ? "Check" : toolName === "explain" ? "Explain" : "Question")}
+							(toolName === "quiz" ? "检查" : toolName === "explain" ? "解释" : "问题")}
 			</span>
 			<span className="min-w-0 flex-1 text-muted-foreground">
 				<QuestionPreview>{question}</QuestionPreview>
 			</span>
 			<span className="flex shrink-0 items-center gap-1 text-xs font-medium">
-				Answer <ArrowDownIcon className="size-3.5" />
+				回答 <ArrowDownIcon className="size-3.5" />
 			</span>
 		</button>
 	);
@@ -434,7 +434,7 @@ function QuestionDockForm({
 		};
 		if (quizInput) {
 			const resolved = resolveCorrect(quizInput.correctAnswer, ordered);
-			if (resolved.error) console.error("[quiz] correctAnswer did not resolve:", resolved.error);
+			if (resolved.error) console.error("[quiz] correct回答 did not resolve:", resolved.error);
 			q.correctIndices = resolved.indices;
 			q.explanation = quizInput.explanation;
 		}
@@ -472,7 +472,7 @@ function QuestionDockForm({
 
 	// The PRIMARY dictation input (owner, STT round 1): while a question
 	// waits, dictated finals land HERE, never in the hidden composer — text
-	// mode owns "Your answer", select modes own "Your thinking". The claim
+	// mode owns "你的回答", select modes own "你的思路". The claim
 	// is effect-scoped, so the question unmounting releases it and
 	// dictation falls back to the composer automatically.
 	useDictationTarget(
@@ -551,7 +551,7 @@ function QuestionDockForm({
 			text: qd.mode === "text" ? answerTextRef.current : undefined,
 			thinking: qd.mode !== "text" ? thinkingTextRef.current.trim() || undefined : undefined,
 			// Always sent on quiz answers (owner: 50 must mean 50, never
-			// "untouched"); buildAnswer drops it on "I don't know".
+			// "untouched"); build回答 drops it on "我不知道".
 			confidence: kind === "quiz" ? CONFIDENCE_STOPS[confIdx] : undefined,
 		};
 		// Snapshot before optimistic submission unmounts the form. Ref values
@@ -581,7 +581,7 @@ function QuestionDockForm({
 
 	/* ── The keyboard machine (shortcut wave B, owner rounds 2026-09-17) ──
 	   ↑/↓ walk EVERY answerable row in order — options first, then the
-	   quiz's "I don't know" or the ask's "Other…" (whichever exists) —
+	   quiz's "我不知道" or the ask's "Other…" (whichever exists) —
 	   CLAMPED at the ends, no wrap (owner: faster to navigate when the
 	   walk stops at the last row). Space acts on the walked row exactly
 	   like a click (multi toggles, single displaces; Other also focuses
@@ -686,7 +686,7 @@ function QuestionDockForm({
 			} else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
 				// Global confidence cycling (owner, UI round 2026-10-01): the
 				// SAME pattern as ↑/↓ over the rows — works wherever focus
-				// sits, no click-in, no focus ring. Dead on "I don't know"
+				// sits, no click-in, no focus ring. Dead on "我不知道"
 				// (the slider grays out and nothing is sent).
 				if (kind !== "quiz" || sel.dontKnow) return;
 				e.preventDefault();
@@ -780,7 +780,7 @@ function QuestionDockForm({
 	}, [arrangement, qd.id]);
 
 	/* Confidence (owner, 2026-10-01; UI rounds same day): a snapped
-		slider below the options and above "Your thinking" — the
+		slider below the options and above "你的思路" — the
 		learner's stated probability that his selected answer is
 		correct. The thumb's POSITION is the raw fraction; the painted
 		RAIL overlays exactly the thumb-center range (inset half a disc
@@ -789,7 +789,7 @@ function QuestionDockForm({
 		ticks are background layers behind the fill (empty side only,
 		never over the color; 0/100 need no tick — the flush ends say
 		them). Keyboard: GLOBAL ←/→ (the ↑/↓ pattern; the ring is gone
-		app-wide). Clicking and dragging are native. "I don't know"
+		app-wide). Clicking and dragging are native. "我不知道"
 		GRAYS it out — the layout holds, no value is sent, the IDK
 		signal stands alone. No box of its own (owner, session-appearance-
 		layout): right under the options, scrolling with them and sharing
@@ -803,9 +803,7 @@ function QuestionDockForm({
 							QC_CONFIDENCE_LABEL,
 							sel.dontKnow ? "text-muted-foreground/50" : "text-muted-foreground",
 						)}
-					>
-						Confidence
-					</span>
+					>信心度</span>
 					<div
 						className={cn(QC_CONFIDENCE_TRACK, sel.dontKnow && "opacity-40")}
 						data-testid="confidence-track"
@@ -833,9 +831,9 @@ function QuestionDockForm({
 							step={1}
 							value={CONFIDENCE_STOPS[confIdx]}
 							disabled={sel.dontKnow}
-							aria-label="Confidence — the probability your selected answer is correct"
+							aria-label="信心度——你认为所选答案正确的概率"
 							aria-valuetext={`${CONFIDENCE_STOPS[confIdx]} percent`}
-							title="The probability your selected answer is correct — 50% is a coin flip. Adjust with ←/→."
+							title="你认为所选答案正确的概率；50% 相当于抛硬币。可用 ←/→ 调整。"
 							data-testid="confidence-slider"
 							onChange={(e) => {
 								// Snap to the nearest stop; the rendered VALUE is the stop's own
@@ -884,7 +882,7 @@ function QuestionDockForm({
 		<div ref={questionPartRef} data-question-part="">
 			<div className={QC_LABEL}>
 				{questionCardLabel(toolName, kind, qd.questionType)}
-				{qd.mode === "multi-select" && " · select all that apply"}
+				{qd.mode === "multi-select" && " · 可多选"}
 			</div>
 			<div className={QC_QUESTION}>
 				<ToolContentResponse>{qd.question}</ToolContentResponse>
@@ -937,7 +935,7 @@ function QuestionDockForm({
 								<ToolContentResponse>{opt.label}</ToolContentResponse>
 								{kind !== "quiz" && opt.description && (
 									// Option subtext renders in Source Sans 3 (owner's mockup);
-									// the "I don't know" copy stays JetBrains Mono. QUIZ options render
+									// the "我不知道" copy stays JetBrains Mono. QUIZ options render
 									// NO description (owner ruling 2026-09-26): the model used them to
 									// telegraph correctness — the schema dropped the field and old
 									// records must not leak either. Same MessageResponse path as the
@@ -978,7 +976,7 @@ function QuestionDockForm({
 						>
 							{sel.dontKnow && <span className="size-1.5 rounded-full bg-current" />}
 						</span>
-						<span>I don't know</span>
+						<span>我不知道</span>
 					</button>
 				)}
 
@@ -1067,7 +1065,7 @@ function QuestionDockForm({
 			    fixed 55dvh cut long questions short — owner round, 2026-10-05);
 			    the inner wrappers are display: contents.
 			    TWO COLUMNS (Adapt question layout): the question left, the
-			    options + confidence right, "Your thinking" full width below. The
+			    options + confidence right, "你的思路" full width below. The
 			    row caps at --dock-max-h; each column scrolls on its own. No
 			    divider: a shorter answer column centers its content vertically.
 			    The question track is the flexible one, so while the dock's width
@@ -1099,9 +1097,9 @@ function QuestionDockForm({
 
 			{/* The learner's half of the dock — a composer TWIN: a labeled, bordered
 			    field with Submit docked inside, exactly like the chat composer's
-			    send. Select modes get "Your thinking" (Enter makes a newline — it
+			    send. Select modes get "你的思路" (Enter makes a newline — it
 			    is for dumping, soon dictated; the button submits); text mode
-			    keeps "Your answer" with Enter-to-submit. */}
+			    keeps "你的回答" with Enter-to-submit. */}
 			<form
 				className="border-t border-border/60 p-1.5"
 				onSubmit={(e) => {
@@ -1114,7 +1112,7 @@ function QuestionDockForm({
 					className="rounded-[10px] border border-border/70 bg-background/60 transition-colors focus-within:border-primary/50"
 				>
 					<div className="px-2.5 pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-						{qd.mode === "text" ? "Your answer" : "YOUR THINKING"}
+						{qd.mode === "text" ? "你的回答" : "你的思路"}
 					</div>
 					{qd.mode === "text" ? (
 						<PathInput
@@ -1142,7 +1140,7 @@ function QuestionDockForm({
 									submit();
 								}
 							}}
-							placeholder="Type your answer…"
+							placeholder="输入答案…"
 							className="field-sizing-content lh-input max-h-48 min-h-10 w-full resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground"
 						/>
 					) : (
@@ -1173,7 +1171,7 @@ function QuestionDockForm({
 									submit();
 								}
 							}}
-							placeholder="Why this answer? Whatever comes to mind."
+							placeholder="为什么这样回答？写下你的想法即可。"
 							className={cn(
 								"field-sizing-content lh-input max-h-48 w-full resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground/70",
 								// Phase-scaled prominence: teaching invites depth,
@@ -1184,15 +1182,13 @@ function QuestionDockForm({
 					)}
 					<div className="flex items-center justify-between gap-2 p-1">
 						<span aria-hidden className="pl-1.5 text-xs text-muted-foreground">
-								{compactionRunning ? "compacting session…" : "↵ submits · ⇧↵ newline"}
+								{compactionRunning ? "正在压缩上下文…" : "↵ 提交 · ⇧↵ 换行"}
 						</span>
 						<Button
 							type="submit"
 							disabled={!canSubmit || compactionRunning || preparing}
 							className="ml-auto h-9 rounded-[6px] px-3.5 text-sm font-medium"
-						>
-							Submit answer
-						</Button>
+						>提交答案</Button>
 					</div>
 				</div>
 			</form>

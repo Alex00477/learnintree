@@ -12,7 +12,7 @@ import { useBackdropDismiss } from "@/components/backdrop-dismiss";
  * abort handler ignores events while this dialog is open: two window
  * listeners fire per Esc and stopPropagation alone cannot order them.
  *
- * MINIMAL, the delete-node dialog's tone: title, one line, Cancel +
+ * MINIMAL, the delete-node dialog's tone: title, one line, 取消 +
  * action. No busy state — both actions are local (a fetch that fires
  * and forgets, an answer submit whose own machinery shows progress).
  *
@@ -36,7 +36,7 @@ const COPY: Record<AbortMode, { title: string; line: string; action: string }> =
 	question: {
 		title: "Dismiss this question?",
 		line: "Skipped — the teacher moves on without it.",
-		action: "Dismiss",
+		action: "关闭",
 	},
 	problem: {
 		title: "Discard this problem?",
@@ -74,7 +74,7 @@ export function AbortTurnBody({
 				</h2>
 				<p className="mt-1.5 text-xs text-muted-foreground" data-testid="abort-turn-line">
 					{copy.line}
-					{busy && mode !== "turn" ? " The working turn stops too." : ""}
+					{busy && mode !== "turn" ? " 当前正在进行的回复也会停止。" : ""}
 				</p>
 				<div className="mt-4 flex justify-end gap-2">
 					<button
@@ -83,7 +83,7 @@ export function AbortTurnBody({
 						onClick={onClose}
 						className="rounded-sm px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
 					>
-						Cancel
+						取消
 					</button>
 					<button
 						type="button"

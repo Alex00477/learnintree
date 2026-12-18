@@ -177,17 +177,17 @@ jobs:
         run: |
           case "$RUNNER_OS" in
             macOS)
-              app="dist/mac-arm64/LearnHarness.app/Contents"
+              app="dist/mac-arm64/LearnInTree.app/Contents"
               payload="$app/Resources/server/standalone"
-              runtime="$app/MacOS/LearnHarness"
+              runtime="$app/MacOS/LearnInTree"
               ;;
             Windows)
               payload="dist/win-unpacked/resources/server/standalone"
-              runtime="dist/win-unpacked/LearnHarness.exe"
+              runtime="dist/win-unpacked/LearnInTree.exe"
               ;;
             Linux)
               payload="dist/linux-unpacked/resources/server/standalone"
-              runtime="dist/linux-unpacked/learnharness"
+              runtime="dist/linux-unpacked/learnintree"
               ;;
           esac
           node scripts/smoke-provider-runtime.mjs --standalone "$payload"
@@ -196,20 +196,20 @@ jobs:
         run: |
           case "$RUNNER_OS" in
             macOS)
-              app="dist/mac-arm64/LearnHarness.app/Contents"
-              node scripts/smoke-demo-runtime.mjs --standalone "$app/Resources/server/standalone" --runtime "$app/MacOS/LearnHarness" --browser
+              app="dist/mac-arm64/LearnInTree.app/Contents"
+              node scripts/smoke-demo-runtime.mjs --standalone "$app/Resources/server/standalone" --runtime "$app/MacOS/LearnInTree" --browser
               ;;
             Windows)
-              node scripts/smoke-demo-runtime.mjs --standalone dist/win-unpacked/resources/server/standalone --runtime dist/win-unpacked/LearnHarness.exe --browser
+              node scripts/smoke-demo-runtime.mjs --standalone dist/win-unpacked/resources/server/standalone --runtime dist/win-unpacked/LearnInTree.exe --browser
               ;;
             Linux)
-              xvfb-run -a node scripts/smoke-demo-runtime.mjs --standalone dist/linux-unpacked/resources/server/standalone --runtime dist/linux-unpacked/learnharness --browser
+              xvfb-run -a node scripts/smoke-demo-runtime.mjs --standalone dist/linux-unpacked/resources/server/standalone --runtime dist/linux-unpacked/learnintree --browser
               ;;
           esac
       - name: Save installers and update metadata
         uses: actions/upload-artifact@v7
         with:
-          name: learnharness-${{ matrix.platform }}
+          name: learnintree-${{ matrix.platform }}
           retention-days: 7
           if-no-files-found: error
           path: |
@@ -221,12 +221,11 @@ jobs:
             dist/*.blockmap
             dist/latest*.yml
 
-  # The last gate before a human publishes: after ALL three packaging jobs
+  # The last gate before publishing: after ALL three packaging jobs
   # have uploaded, fail the run unless the tag's single draft release holds
   # exactly the 11 verified assets (4 installers + mac updater ZIP + their
   # blockmaps + 3 latest*.yml feeds) and the feeds reference those uploads
-  # by exact name at the package.json version. Read-only: it never creates,
-  # edits, publishes, or deletes anything. Manual rehearsals upload nothing,
+  # by exact name at the package.json version. This gate is read-only. Manual rehearsals upload nothing,
   # so there is no draft to verify and the job stays skipped.
   verify:
     name: Verify draft release
@@ -277,3 +276,30 @@ jobs:
           done
       - name: Verify draft assets and update feeds
         run: npx tsx scripts/verify-release.ts verify "$RUNNER_TEMP/releases.json" "$RUNNER_TEMP/metadata" --tag "$GITHUB_REF_NAME"
+
+
+  publish:
+    name: Publish verified release
+    needs: verify
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the verified tag release
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const tag = context.ref.replace(/^refs\/tags\//, "");
+            const releases = await github.paginate(github.rest.repos.listReleases, { owner, repo, per_page: 100 });
+            const matches = releases.filter(release => release.tag_name === tag);
+            if (matches.length !== 1) throw new Error(`Expected one release for ${tag}, found ${matches.length}.`);
+            const release = matches[0];
+            if (!release.draft) throw new Error(`${tag} is already published; refusing to change it.`);
+            if (release.assets.length !== 11 || release.assets.some(asset => asset.state !== "uploaded" || asset.size <= 0)) {
+              throw new Error(`Release ${tag} does not have the complete verified asset set.`);
+            }
+            await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, draft: false, prerelease: false });
+            core.notice(`Published ${tag} after the release asset verification gate passed.`);

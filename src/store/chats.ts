@@ -76,7 +76,7 @@ function createBranch(id: string, input: { kind: ChatBranchKind; sourceMessageId
 	const now = new Date().toISOString();
 	const record: ChatRecord = {
 		id: newChatId(),
-		title: branchTitle(siblings + 1, input.question ?? "继续解释"),
+		title: branchTitle(siblings + 1, input.kind === "practice" ? "练习题" : input.question ?? "继续解释"),
 		createdAt: now,
 		updatedAt: now,
 		messages,

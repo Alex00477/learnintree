@@ -6,9 +6,9 @@
  * PUT the whole appearance section and hand the delta back so the CSS
  * variables move IMMEDIATELY (the section's whole point — it must DO
  * something). Theme wave (2026-11-04): the theme grid (./theme-cards.tsx)
- * sits on top and sets every color; the "Colors" block below holds one
+ * sits on top and sets every color; the "颜色" block below holds one
  * hex override per theme color (empty = the theme's), kept across theme
- * switches; "Typography" holds the type knobs. Hex inputs commit on
+ * switches; "字体与排版" holds the type knobs. Hex inputs commit on
  * blur/Enter.
  *
  * Dependent controls follow one disabled-row convention: the whole row dims when a parent is off (stored values
@@ -27,7 +27,7 @@
  * Overrides live in two homes by design: `background` and
  * `mdRendering.boldColor/italicColor` keep their pre-theme keys (existing
  * records keep their colors); the other nine sit in `colors`. core/
- * themes.ts effectiveColors is the one place they merge.
+ * themes.ts effective颜色 is the one place they merge.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -88,7 +88,7 @@ function TranscriptWidthSlider({ value, onCommit }: { value: number | null; onCo
 			<input
 				ref={inputRef}
 				type="range"
-				aria-label="Transcript width"
+				aria-label="对话宽度"
 				aria-valuetext={transcriptWidthLabel(draftRem)}
 				data-testid="input-transcript-width"
 				min={TRANSCRIPT_WIDTH_MIN_REM}
@@ -149,7 +149,7 @@ export function composeFontFamily(
 	return { ...appearance, fontFamily: value === "" ? null : value };
 }
 
-/** The Colors grid's labels and the one hint that explains a key. */
+/** The 颜色 grid's labels and the one hint that explains a key. */
 const COLOR_LABELS: Record<ThemeColorKey, { label: string; note?: string }> = {
 	background: { label: "Background" },
 	accent: { label: "Accent", note: "Focus rings, toggles, selection" },
@@ -160,7 +160,7 @@ const COLOR_LABELS: Record<ThemeColorKey, { label: string; note?: string }> = {
 	text: { label: "Text" },
 	code: { label: "Inline code" },
 	textMuted: { label: "Muted text" },
-	error: { label: "Error" },
+	error: { label: "错误" },
 	success: { label: "Success" },
 	warning: { label: "Warning" },
 };
@@ -198,7 +198,7 @@ export function composeColorOverride(
 	return { ...appearance, colors };
 }
 
-/** "Reset all": every color back to the theme's; type knobs untouched. */
+/** "全部重置": every color back to the theme's; type knobs untouched. */
 export function clearColorOverrides(appearance: AppearanceSettings | undefined): AppearanceSettings {
 	const { background: _bg, colors: _colors, ...rest } = appearance ?? {};
 	const md = appearance?.mdRendering;
@@ -353,9 +353,9 @@ export function AppearanceSection({
 			<div data-testid="group-colors" className="mt-5 flex flex-col gap-2">
 				<div className="flex items-end justify-between gap-4">
 					<p className="text-xs uppercase tracking-widest text-muted-foreground">
-						Colors{" "}
+						颜色{" "}
 						<span className="normal-case tracking-normal text-muted-foreground/70">
-							· overrides on top of the theme, kept when you switch
+							· 在主题基础上覆盖颜色，切换主题时会保留
 						</span>
 					</p>
 					<button
@@ -363,9 +363,7 @@ export function AppearanceSection({
 						data-testid="colors-reset"
 						onClick={() => onSectionChange(clearColorOverrides(appearance))}
 						className="h-6 shrink-0 rounded-sm px-2 font-ui text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-					>
-						Reset all
-					</button>
+					>全部重置</button>
 				</div>
 				<div className="grid grid-cols-2 gap-x-10 gap-y-2">
 					{THEME_COLOR_KEYS.map((key) => (
@@ -380,9 +378,9 @@ export function AppearanceSection({
 					))}
 				</div>
 			</div>
-			<p className="mt-5 mb-2 text-xs uppercase tracking-widest text-muted-foreground">Typography</p>
+			<p className="mt-5 mb-2 text-xs uppercase tracking-widest text-muted-foreground">字体与排版</p>
 			<SettingsRow
-				label="Reading font"
+				label="正文阅读字体"
 				hint={`Empty = ${DEFAULT_READING_FONT}`}
 				testid="row-font"
 			>
@@ -397,7 +395,7 @@ export function AppearanceSection({
 						const triggerButton = (
 							<SettingsMenuTrigger
 								value={appearance?.fontFamily || DEFAULT_READING_FONT}
-								aria-label="Reading font"
+								aria-label="正文阅读字体"
 								aria-expanded={fontMenuOpen}
 								data-testid="font-trigger"
 								onClick={openFontMenu}
@@ -407,7 +405,7 @@ export function AppearanceSection({
 						return fontMenuOpen ? (
 							triggerButton
 						) : (
-							<Hint label="Choose from your installed fonts" side="left">
+							<Hint label="选择已安装的字体" side="left">
 								{triggerButton}
 							</Hint>
 						);
@@ -429,16 +427,16 @@ export function AppearanceSection({
 										? undefined
 										: localFonts === null
 											? enumEmpty
-												? "Common families — installed fonts could not be read"
-												: "Common families — your installed list needs the desktop app"
-											: "Your installed fonts"
+												? "常用字体（无法读取已安装字体）"
+												: "常用字体（需在桌面应用中读取已安装字体）"
+											: "已安装字体"
 								}
 							/>
 						</MenuShell>
 					)}
 				</span>
 			</SettingsRow>
-			<SettingsRow label="Reading font size" hint={`${resolved.proseFontSize}px`} testid="row-prose-size">
+			<SettingsRow label="正文字号" hint={`${resolved.proseFontSize}px`} testid="row-prose-size">
 				<CommitInput
 					type="number"
 					value={String(appearance?.proseFontSize ?? "")}
@@ -458,28 +456,28 @@ export function AppearanceSection({
 					}}
 				/>
 			</SettingsRow>
-			<SettingsRow label="Code ligatures" testid="row-code-ligatures">
+			<SettingsRow label="代码连字" testid="row-code-ligatures">
 				<Toggle
 					checked={resolved.codeLigatures}
-					label="Code ligatures"
+					label="代码连字"
 					onChange={(on) => onSectionChange({ ...appearance, codeLigatures: on })}
 				/>
 			</SettingsRow>
-			<SettingsRow label="Session names in serif" testid="row-session-serif">
+			<SettingsRow label="会话标题使用衬线字体" testid="row-session-serif">
 				<Toggle
 					checked={appearance?.sessionNameSerif ?? true}
-					label="session names serif"
+					label="会话标题衬线字体"
 					onChange={(on) => onSectionChange({ ...appearance, sessionNameSerif: on })}
 				/>
 			</SettingsRow>
-			<SettingsRow label="Compact session list" testid="row-compact-session-list">
+			<SettingsRow label="紧凑会话列表" testid="row-compact-session-list">
 				<Toggle
 					checked={resolved.compactSessionList}
-					label="Compact session list"
+					label="紧凑会话列表"
 					onChange={(on) => onSectionChange({ ...appearance, compactSessionList: on })}
 				/>
 			</SettingsRow>
-			<SettingsRow label="Heading weight" hint={`${resolved.mdRendering.headingWeight}`} testid="row-heading-weight">
+			<SettingsRow label="标题字重" hint={`${resolved.mdRendering.headingWeight}`} testid="row-heading-weight">
 				<CommitInput
 					type="number"
 					value={String(md?.headingWeight ?? "")}
@@ -501,17 +499,17 @@ export function AppearanceSection({
 					}}
 				/>
 			</SettingsRow>
-			<SettingsRow label="Transcript width" testid="row-transcript-width">
+			<SettingsRow label="对话宽度" testid="row-transcript-width">
 				<TranscriptWidthSlider
 					value={resolved.transcriptMaxWidth}
 					// Full = absence (the unset representation for numbers).
 					onCommit={(rem) => { void onSectionChange({ ...appearance, transcriptMaxWidth: rem ?? undefined }); }}
 				/>
 			</SettingsRow>
-			<SettingsRow label="Adapt question layout" testid="row-adaptive-questions">
+			<SettingsRow label="自适应题目布局" testid="row-adaptive-questions">
 				<Toggle
 					checked={resolved.adaptiveQuestions}
-					label="Adapt question layout"
+					label="自适应题目布局"
 					onChange={(on) => onSectionChange({ ...appearance, adaptiveQuestions: on })}
 				/>
 			</SettingsRow>
@@ -523,7 +521,7 @@ export function StartExpandedSwitches({ onToggle }: { onToggle: (kind: Disclosur
 	const { appearance } = useAppearance();
 	return (
 		<>
-			<p className="mt-5 mb-2 text-xs uppercase tracking-widest text-muted-foreground">Start expanded</p>
+			<p className="mt-5 mb-2 text-xs uppercase tracking-widest text-muted-foreground">默认展开</p>
 			{DISCLOSURE_KINDS.map((kind) => (
 				<SettingsRow key={kind} label={DISCLOSURES[kind].label} testid={`row-expand-${kind}`}>
 					<Toggle

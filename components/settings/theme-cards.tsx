@@ -1,8 +1,8 @@
 "use client";
 /**
  * THE THEME PICKER (theme wave, 2026-11-04): a grid of theme cards — the
- * presets, then the imported customs, then the dashed "Import JSON" card —
- * under a header that names the active theme and offers "Export JSON".
+ * presets, then the imported customs, then the dashed "导入 JSON" card —
+ * under a header that names the active theme and offers "导出 JSON".
  *
  * Each card previews its theme with literal colors (never the page's live
  * tokens): an "Aa ai" sample on the theme background (text + accent ink)
@@ -127,9 +127,9 @@ export function ThemeCards({
 		<div data-testid="row-theme" className="flex flex-col gap-3 py-1">
 			<div className="flex items-end justify-between gap-4">
 				<span className="min-w-0">
-					<span className="block font-prose text-(length:--lh-prose-size)">Theme</span>
+					<span className="block font-prose text-(length:--lh-prose-size)">主题</span>
 					<span data-testid="theme-hint" className="block text-xs text-muted-foreground/70">
-						{active.name} · {active.mode} · sets every color below
+						{active.name} · {active.mode} · 将下方所有颜色设为此主题的颜色
 					</span>
 				</span>
 				<button
@@ -138,9 +138,7 @@ export function ThemeCards({
 					onClick={() => downloadJson(`${active.id}.json`, exportThemeFile(active, appearance))}
 					className="flex h-7 shrink-0 items-center gap-2 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50"
 				>
-					<DownloadIcon className="size-3.5" />
-					Export JSON
-				</button>
+					<DownloadIcon className="size-3.5" />导出 JSON</button>
 			</div>
 			<div className="grid grid-cols-3 gap-3">
 				{themes.map((theme) => {
@@ -164,14 +162,14 @@ export function ThemeCards({
 										<span className="truncate">{theme.name}</span>
 									</span>
 									<span className="shrink-0 rounded-sm border border-border px-1.5 font-ui text-xs uppercase tracking-wider text-muted-foreground">
-										{theme.builtin ? theme.mode : "custom"}
+										{theme.builtin ? theme.mode : "自定义"}
 									</span>
 								</span>
 							</button>
 							{!theme.builtin && (
 								<button
 									type="button"
-									aria-label={`Remove ${theme.name}`}
+									aria-label={`移除主题 ${theme.name}`}
 									data-testid={`theme-remove-${theme.id}`}
 									onClick={() => void remove(theme)}
 									className="absolute right-3 bottom-3 flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-error"
@@ -190,11 +188,11 @@ export function ThemeCards({
 					className="flex min-h-27 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-muted-foreground/50 p-3 text-center font-ui text-xs text-muted-foreground transition-colors hover:text-foreground"
 				>
 					<UploadIcon className="size-4" />
-					<span>Import JSON</span>
+					<span>导入 JSON</span>
 					{importError ? (
 						<span data-testid="theme-import-error" className="text-error">{importError}</span>
 					) : (
-						<span className="text-muted-foreground/70">name · mode · colors</span>
+						<span className="text-muted-foreground/70">名称 · 模式 · 颜色</span>
 					)}
 				</button>
 				<input

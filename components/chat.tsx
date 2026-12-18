@@ -69,7 +69,7 @@ import { PlanBlock, PlanPopup, latestTree } from "@/components/plan-block";
 import { PlanMarginalia, planExists } from "@/components/plan-window";
 import { MermaidOverlay, SessionMermaidContext, type SessionImage } from "@/components/session-overlay";
 import { AbortTurnDialog, type AbortMode } from "@/components/abort-turn-dialog";
-import { ArrowRightIcon, DumbbellIcon, GitBranchIcon, WaypointsIcon } from "lucide-react";
+import { ArrowRightIcon, DumbbellIcon, GitBranchIcon, WaypointsIcon, WorkflowIcon } from "lucide-react";
 import type { PlanBlockData } from "@/src/core";
 import { QuestionDock } from "@/components/question-dock";
 import { PluginQuestionDock } from "./plugin-question-dock";
@@ -87,6 +87,7 @@ import { CitationActionsContext, type CitationActions } from "@/components/citat
 import { CitationCommentPopover } from "@/components/citation-comment-popover";
 import { revealCitationSource } from "@/components/citation-source";
 import { useRouter } from "next/navigation";
+import { ConversationTree } from "@/components/conversation-tree";
 import { PracticeDock } from "@/components/practice-dock";
 import { PluginProblemDock, type PluginProblemDockProps } from "./plugin-problem-dock";
 import { practiceProblemForCall } from "@/src/core";
@@ -246,8 +247,8 @@ function SystemLine({ children, testId }: { children: React.ReactNode; testId?: 
 export function PendingTurnIndicator({ evaluating }: { evaluating: boolean }) {
 	return (
 		<span className="flex items-center gap-2 font-ui text-xs font-medium uppercase tracking-wide text-muted-foreground">
-			<BrailleSpinner label={evaluating ? "Evaluating" : "Thinking"} />
-			<Shimmer duration={1}>{evaluating ? "EVALUATING…" : "THINKING…"}</Shimmer>
+			<BrailleSpinner label={evaluating ? "正在评估" : "思考中"} />
+			<Shimmer duration={1}>{evaluating ? "正在评估…" : "思考中…"}</Shimmer>
 		</span>
 	);
 }
@@ -271,6 +272,8 @@ export function Chat({
 	initiallyCompacting = false,
 	initialConfigured = false,
 	kind = "teach",
+	treeView = false,
+	selectedMessageId,
 }: {
 	chatId: string;
 	title: string;
@@ -294,6 +297,8 @@ export function Chat({
 	 *  it (BYOK, owner 2026-09-22). The server gate stays the truth; this
 	 *  only decides whether the pill rides the composer. */
 	initialConfigured?: boolean;
+	treeView?: boolean;
+	selectedMessageId?: string;
 }) {
 	// Reattach plumbing (background-turn runner wave): the hook holds the
 	// settled terminal's callback — a stable ref assigned below, once
@@ -759,7 +764,7 @@ export function Chat({
 		let captured = "";
 		void runSubmission(target, () => ({ type: "thinking", content: { text: captured = capture(), images: [] } }), () => !busyRef.current && JSON.stringify(activeProblemOccurrenceOf(submissionLive.current.nativeMessages)) === JSON.stringify(target.problem.occurrence), async (prepared, attempt) => {
 			if (prepared.type !== "thinking") return false;
-			if (!prepared.content.text.trim() && !prepared.content.images.length) throw new Error("Thinking text or images are required. Your input has been kept.");
+			if (!prepared.content.text.trim() && !prepared.content.images.length) throw new Error("请输入文字或添加图片。你刚才的输入已保留。");
 			attempt.deliver();
 			return send({ type: "thinking", problemCallId: target.problem.occurrence.toolCallId, occurrence: target.problem.occurrence, text: prepared.content.text, ...(prepared.content.images.length ? { images: prepared.content.images.map(image => ({ ...image })) } : {}) }, () => { clear(captured); attempt.accepted(); }, undefined, attempt.refused);
 		});
@@ -817,7 +822,7 @@ export function Chat({
 		let captured = "", capturedRevision = 0;
 		return runSubmission(target, () => { capturedRevision = composerEditRevision.current; return { type: "text", content: { text: captured = supplied ?? textRef.current.trim(), images: [] } }; }, () => submissionLive.current.ready && !pendingQuestionOf(submissionLive.current.nativeMessages) && !pendingPluginQuestionOf(submissionLive.current.nativeMessages) && !activeProblemOf(submissionLive.current.nativeMessages), async (prepared, attempt) => {
 			if (prepared.type !== "text") return false;
-			if (!prepared.content.text.trim() && !prepared.content.images.length) throw new Error("Message text or images are required. Your input has been kept.");
+			if (!prepared.content.text.trim() && !prepared.content.images.length) throw new Error("请输入消息或添加图片。你刚才的输入已保留。");
 			if (beforePost && !beforePost(captured)) { attempt.cancel(); return false; }
 			draftRef.current = captured;
 			const accepted = () => { if (composerEditRevision.current === capturedRevision && textRef.current.trim() === captured) applyText(""); openingAccepted?.(); attempt.accepted(); };
@@ -993,16 +998,37 @@ export function Chat({
 		[chatId, citeInput],
 	);
 	const selectionActions = useMemo(() => [citeAction], [citeAction]);
-	// Branches replace the former side conversation. The dialog is opened from
-	// any visible native message and creates a separate chat record whose
-	// history is copied only up to that message.
+	// Explanation branches enter the ordinary chat immediately. Practice
+	// branches still open their per-question-group configuration.
 	const [branchSourceMessageId, setBranchSourceMessageId] = useState<string | null>(null);
-	const openBranchFrom = useCallback((messageId: string) => {
-		if (messageId) setBranchSourceMessageId(messageId);
-	}, []);
+	const [branchCreating, setBranchCreating] = useState(false);
+	const [branchError, setBranchError] = useState<string | null>(null);
 	const router = useRouter();
+	const createExplanationBranchFrom = useCallback(async (messageId: string) => {
+		if (!messageId || branchCreating) return;
+		setBranchCreating(true); setBranchError(null);
+		try {
+			const response = await fetch(`/api/chats/${encodeURIComponent(chatId)}/branches`, {
+				method: "POST", headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ kind: "explanation", sourceMessageId: messageId }),
+			});
+			const result = await response.json() as { id?: string; error?: string };
+			if (!response.ok || !result.id) throw new Error(result.error ?? "无法创建分支。");
+			router.push(`/chat/${encodeURIComponent(result.id)}${treeView ? "?view=tree" : ""}`);
+		} catch (cause) {
+			setBranchError(cause instanceof Error ? cause.message : "创建分支失败。");
+		} finally { setBranchCreating(false); }
+	}, [branchCreating, chatId, router, treeView]);
+	const openPracticeFrom = useCallback((messageId: string) => {
+		if (messageId) { setBranchError(null); setBranchSourceMessageId(messageId); }
+	}, []);
 	const transcriptElementRef = useRef<HTMLElement | null>(null);
 	transcriptElementRef.current = transcriptElement;
+	useEffect(() => {
+		if (!treeView || !selectedMessageId) return;
+		const frame = requestAnimationFrame(() => document.getElementById(messageAnchorId(selectedMessageId))?.scrollIntoView({ behavior: "smooth", block: "center" }));
+		return () => cancelAnimationFrame(frame);
+	}, [treeView, selectedMessageId, messages.length]);
 	const citationActions = useMemo<CitationActions>(() => ({
 		editComment: (citation, source) => setCitationEdit({ citation, link: source.link, start: source.start, host: source.host, input: source.host.closest<HTMLElement>("[data-file-path-input]") ?? undefined }),
 		openSource: (citation) => {
@@ -1521,7 +1547,7 @@ export function Chat({
 		return { type: "unavailable", ...(expected ? { occurrence: expected } : {}), expanded: false, revealed: false };
 	};
 	const actionContext = () => surfaceTarget ? createPluginSessionActionContext({ placement: "top-bar", surface: "session", sessionId: chatId, kind: kind === "practice" ? "practice" : "teaching", surfaceTarget }, () => {
-		if (!submissionMounted.current || submissionLive.current.surfaceTarget !== surfaceTarget) throw new Error("This session view is no longer active.");
+		if (!submissionMounted.current || submissionLive.current.surfaceTarget !== surfaceTarget) throw new Error("此会话已不在当前视图中。");
 		return {
 			sessionId: chatId, kind: kind === "practice" ? "practice" : "teaching", title: titleText,
 			messages: nativeMessages, transcript: messages, status, reconciliation, busy, compacting,
@@ -1565,7 +1591,7 @@ export function Chat({
 		    the transcript reserves its height. data-session-surface scopes the
 		    session's reading rules (no-wrap inline code/math, globals.css). */}
 		<div data-session-surface="" className="flex h-dvh">
-			<div className="flex min-w-0 flex-1 flex-col">
+			<div className={`flex min-w-0 flex-col ${treeView ? "shrink-0" : "flex-1"}`} style={treeView ? { width: "min(46vw, 48rem)", minWidth: 360 } : undefined}>
 				{/* The top bar is its own block (owner, top-fade round 4): in flow
 				    above the scroller on the plain page background — no gradient. Its
 				    bottom outline (border-b border-border) matches the one that
@@ -1610,8 +1636,8 @@ export function Chat({
 								onBlur={() => void commitRename(titleDraft)}
 								spellCheck={false}
 								data-plugin-chrome-title
-								aria-label="Session title"
-								title="Rename this session"
+								aria-label="会话标题"
+								title="重命名会话"
 								className="lh-no-drag min-w-[8ch] max-w-[70%] shrink-0 bg-transparent font-title text-3xl tracking-tight caret-current outline-none [field-sizing:content]"
 							/>
 							{/* flex-1 spacer during rename too, so the chips stay at
@@ -1623,7 +1649,7 @@ export function Chat({
 					<>
 						<Hint
 							// F2 renames (registry) — surfaced on the hover.
-							label="Rename session"
+							label="重命名会话"
 							action="rename-session"
 							side="bottom"
 						>
@@ -1644,16 +1670,30 @@ export function Chat({
 							<div className="min-w-4 flex-1" aria-hidden="true" />
 					</>
 					)}
-					{nativeMessages.length > 0 && <Hint label="从当前节点创建分支" side="bottom">
-						<button type="button" data-testid="branch-current" onClick={() => openBranchFrom(nativeMessages.at(-1)?.id ?? "")} className="lh-no-drag flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground">
-							<GitBranchIcon className="size-3.5" aria-hidden /> 分支
+					{nativeMessages.length > 0 && <>
+						<Hint label="从当前轮次继续解释" side="bottom">
+							<button type="button" data-testid="branch-current" disabled={branchCreating} onClick={() => void createExplanationBranchFrom(nativeMessages.at(-1)?.id ?? "")} className="lh-no-drag flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground disabled:opacity-50">
+								<GitBranchIcon className="size-3.5" aria-hidden /> 分支
+							</button>
+						</Hint>
+						<Hint label="从当前轮次生成练习" side="bottom">
+							<button type="button" data-testid="practice-current" onClick={() => openPracticeFrom(nativeMessages.at(-1)?.id ?? "")} className="lh-no-drag flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground">
+								<DumbbellIcon className="size-3.5" aria-hidden /> 练习
+							</button>
+						</Hint>
+					</>}
+					<Hint label={treeView ? "切回普通对话" : "查看整棵对话树"} side="bottom">
+						<button type="button" data-testid="toggle-conversation-tree" aria-pressed={treeView}
+							onClick={() => router.push(treeView ? `/chat/${encodeURIComponent(chatId)}` : `/chat/${encodeURIComponent(chatId)}?view=tree`)}
+							className={`lh-no-drag flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors ${treeView ? "border-primary/50 bg-accent text-foreground" : "border-border/80 text-muted-foreground hover:border-border hover:text-foreground"}`}>
+							<WorkflowIcon className="size-3.5" aria-hidden /> 对话树
 						</button>
-					</Hint>}
+					</Hint>
 					{/* The plan chip (owner, plan-placement round): session-level
 					    structure beside the phase chip — access to the full-DAG popup
 					    at every width; the marginalia is the wide-screen glance view. */}
 					{planTree && (
-						<Hint label={planOpen ? "Close the plan" : "Open the full plan"} side="bottom">
+						<Hint label={planOpen ? "关闭计划" : "打开完整计划"} side="bottom">
 							<button
 								type="button"
 								data-testid="plan-chip"
@@ -1669,9 +1709,7 @@ export function Chat({
 										: "border-border/80 text-muted-foreground hover:border-border hover:text-foreground",
 								)}
 							>
-								<WaypointsIcon className="size-3.5 text-primary" aria-hidden />
-								Plan
-							</button>
+								<WaypointsIcon className="size-3.5 text-primary" aria-hidden />计划</button>
 						</Hint>
 					)}
 					{/* Practice sessions: no phase arc — a quiet Practice tag
@@ -1683,9 +1721,7 @@ export function Chat({
 							aria-hidden="true"
 							className="pointer-events-none flex shrink-0 select-none items-center gap-1 text-xs font-medium uppercase tracking-wide text-muted-foreground"
 						>
-							<DumbbellIcon className="size-3" />
-							Practice
-						</span>
+							<DumbbellIcon className="size-3" />练习</span>
 					) : (
 						<PhaseChip phase={phases.at(-1) ?? "probe"} />
 					)}
@@ -1693,6 +1729,7 @@ export function Chat({
 				</TopBar>
 
 				<SessionFind scopeRef={sessionFindScopeRef} scrollContextRef={scrollContextRef} />
+				{branchError && <div role="alert" className="border-b border-destructive/30 bg-destructive/5 px-4 py-2 text-xs text-destructive">{branchError}</div>}
 				<div ref={sessionFindScopeRef} className="relative flex min-h-0 flex-1">
 				<Conversation className="h-full min-w-0 flex-1" initial="instant" contextRef={scrollContextRef}>
 					<SessionMessageNavigation />
@@ -1701,8 +1738,8 @@ export function Chat({
 						<div data-session-find-root="" className={`${COLUMN} flex flex-1 flex-col gap-4 pt-4`}>
 							{messages.length === 0 && !busy && (
 								<ConversationEmptyState
-									title="New session"
-									description="The teacher will open by probing what you already know."
+									title="新建会话"
+									description="老师会先了解你对这个主题已有多少认识。"
 								/>
 							)}
 
@@ -1753,9 +1790,7 @@ export function Chat({
 														data-testid="practice-next-line"
 														className="my-4 flex items-center justify-center gap-1.5 font-ui text-xs font-medium uppercase tracking-wide text-muted-foreground"
 													>
-														<ArrowRightIcon className="size-3" />
-														Next problem
-													</div>
+														<ArrowRightIcon className="size-3" />下一题</div>
 												);
 											default:
 												return null;
@@ -1801,6 +1836,7 @@ export function Chat({
 										    Rendered WITHOUT the Message wrapper — that is the bubble. */
 											<div
 										data-testid="user-message"
+							id={m.id ? messageAnchorId(m.id) : undefined}
 										data-older-transcript-row={mi < newestTurnFrom ? "" : undefined}
 										/* THE DOCUMENT, ALL-IN (owner rounds two+three, 2026-10-07):
 										    no chat side — the user message is a full-width card-color
@@ -1814,17 +1850,18 @@ export function Chat({
 												{/* The rail GROUPS (owner round 4, 2026-10-05): the YOU heading
 												    sits INSIDE the rail, same mono-xs register and same 1ch
 												    rail as the thinking rows — one quote geometry. */}
-												<div className="font-medium uppercase tracking-wide text-muted-foreground">You</div>
+												<div className="font-medium uppercase tracking-wide text-muted-foreground">你</div>
 												<div className="lh-prose whitespace-pre-wrap text-foreground">
 													<PathText text={m.parts.filter((p) => p.type === "text").map((p) => p.text).join("\n")} />
 												</div>
 												<SubmittedImages images={m.parts.filter((part) => part.type === "image").map(part => ({ type: "image" as const, data: part.data as string, mimeType: part.mimeType as string }))} />
-											{m.id && <button type="button" onClick={() => openBranchFrom(m.id)} className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground/70 hover:text-foreground" title="从这里创建分支">
-												<GitBranchIcon className="size-3" />分支
-											</button>}
+											{m.id && <span className="mt-1 inline-flex items-center gap-3">
+										<button type="button" disabled={branchCreating} onClick={() => void createExplanationBranchFrom(m.id)} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/70 hover:text-foreground disabled:opacity-50" title="从这里继续解释"><GitBranchIcon className="size-3" />分支</button>
+										<button type="button" onClick={() => openPracticeFrom(m.id)} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/70 hover:text-foreground" title="从这里生成练习"><DumbbellIcon className="size-3" />练习</button>
+									</span>}
 											</div>
 									) : (
-									<Message from="assistant" className="max-w-full" data-older-transcript-row={mi < newestTurnFrom ? "" : undefined}>
+									<Message from="assistant" id={m.id ? messageAnchorId(m.id) : undefined} className="max-w-full" data-older-transcript-row={mi < newestTurnFrom ? "" : undefined}>
 									<MessageContent className="w-full">
 											{m.parts.map((part, pi) => {
 												if (part.pluginProblem) return <ProblemCard key={pi} part={{ ...part, state: part.state ?? "input-available", toolCallId: part.toolCallId ?? "" }} />;
@@ -1852,9 +1889,7 @@ export function Chat({
 													part.errorText !== "Operation aborted"
 												) {
 													return (
-														<SystemLine key={`retry-${pi}`} testId="tool-retry">
-															Retrying…
-														</SystemLine>
+														<SystemLine key={`retry-${pi}`} testId="tool-retry">正在重试…</SystemLine>
 													);
 												}
 												switch (part.type) {
@@ -1895,7 +1930,7 @@ export function Chat({
 													case "tool-recall": {
 														const malformed = !busy && malformedQuestions.find(call => call.messageId === part.sourceMessageId && call.contentIndex === part.sourceContentIndex && call.toolCallId === part.toolCallId);
 														if (malformed) return <MalformedQuestion key={pi} disabled={!!pending || compacting}
-															reason={pending ? "Answer or discard the remaining question first." : undefined}
+															reason={pending ? "请先回答或放弃当前问题。" : undefined}
 															onRetry={() => {
 																draftRef.current = null;
 																void send({ type: "retry-question", messageId: malformed.messageId, contentIndex: malformed.contentIndex, toolCallId: malformed.toolCallId });
@@ -1918,7 +1953,10 @@ export function Chat({
 												}
 											})}
 										</MessageContent>
-									{m.id && <button type="button" onClick={() => openBranchFrom(m.parts.findLast(part => part.sourceMessageId)?.sourceMessageId ?? m.id)} className="ml-3 mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground/70 hover:text-foreground" title="从这里创建分支"><GitBranchIcon className="size-3" />分支</button>}
+									{m.id && <span className="ml-3 mt-1 inline-flex items-center gap-3">
+										<button type="button" disabled={branchCreating} onClick={() => void createExplanationBranchFrom(m.parts.findLast(part => part.sourceMessageId)?.sourceMessageId ?? m.id)} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/70 hover:text-foreground disabled:opacity-50" title="从这里继续解释"><GitBranchIcon className="size-3" />分支</button>
+										<button type="button" onClick={() => openPracticeFrom(m.parts.findLast(part => part.sourceMessageId)?.sourceMessageId ?? m.id)} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/70 hover:text-foreground" title="从这里生成练习"><DumbbellIcon className="size-3" />练习</button>
+									</span>}
 									</Message>
 									)}
 								</Fragment>
@@ -1949,8 +1987,8 @@ export function Chat({
 						    BEFORE beginTurn; the settle kick runs after endTurn). */}
 							{compacting && (
 								<span className="flex items-center gap-2 font-ui text-xs font-medium uppercase tracking-wide text-muted-foreground">
-									<BrailleSpinner label="Compacting context" />
-									<Shimmer duration={1}>COMPACTING CONTEXT…</Shimmer>
+									<BrailleSpinner label="正在压缩上下文" />
+									<Shimmer duration={1}>正在压缩上下文…</Shimmer>
 								</span>
 							)}
 							{(status === "submitted" || turnInFlight) && (
@@ -1959,11 +1997,9 @@ export function Chat({
 							{openingError && <p role="alert" className="text-sm text-destructive">{OPENING_PROMPT_FAILURE}</p>}
 							{error && (
 								<div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm">
-									<span>Something went wrong: {error.message}</span>
+									<span>出现错误： {error.message}</span>
 									{retryable && (
-										<Button variant="outline" size="xs" data-testid="retry-failed-turn" onClick={retryFailedTurn}>
-											Retry
-										</Button>
+										<Button variant="outline" size="xs" data-testid="retry-failed-turn" onClick={retryFailedTurn}>重试</Button>
 									)}
 								</div>
 							)}
@@ -2045,9 +2081,7 @@ export function Chat({
 										data-testid="setup-cta"
 										onClick={() => setSetupOpen(true)}
 										className="rounded-sm border border-border bg-card px-3 py-1.5 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 hover:bg-accent cursor-pointer"
-									>
-										Set up your models
-									</button>
+									>配置模型</button>
 								</div>
 							)
 						)
@@ -2074,7 +2108,7 @@ export function Chat({
 							// applies.
 							nextProblem={nextReady}
 							onNext={sendNext}
-							placeholder={nextReady ? "Ask anything, or press Enter for the next one." : undefined}
+							placeholder={nextReady ? "你可以继续提问，或按 Enter 进入下一题。" : undefined}
 						/>
 					}
 					onSubmitAnswer={(output) => {
@@ -2102,7 +2136,7 @@ export function Chat({
 					chatId={chatId}
 					sourceMessageId={branchSourceMessageId}
 					onClose={() => setBranchSourceMessageId(null)}
-					onCreated={(id) => router.push(`/chat/${encodeURIComponent(id)}`)}
+					onCreated={(id) => router.push(`/chat/${encodeURIComponent(id)}${treeView ? "?view=tree" : ""}`)}
 				/>}
 
 				{/* The session-scoped focuses (chrome-melt wave, 2026-09-19): mounted
@@ -2138,6 +2172,8 @@ export function Chat({
 				</SurfaceRegion>
 				<AbortTurnDialog mode={abortAsk} onClose={closeAbortAsk} onConfirm={confirmAbort} busy={busy} />
 				</div>
+			{treeView && <ConversationTree chatId={chatId} selectedMessageId={selectedMessageId} treeKey={`${messages.length}:${busy ? "busy" : "idle"}`}
+				onSelect={(sessionId, messageId) => router.push(`/chat/${encodeURIComponent(sessionId)}?view=tree${messageId ? `&turn=${encodeURIComponent(messageId)}` : ""}`)} />}
 			</div>
 		</div>
 		</CitationActionsContext.Provider>
@@ -2805,7 +2841,7 @@ export function DockOverlay({
 					<div ref={viewportRef} data-dock-viewport="" className="pointer-events-auto">
 					<div ref={bodyRef}>
 					{setupCta}
-					{reconciliation === "failed" && <div role="alert" className="mb-2 rounded-2xl border bg-card px-4 py-3 text-sm">Could not sync the saved session. <Button type="button" variant="ghost" onClick={onRetrySync}>Retry syncing</Button></div>}
+					{reconciliation === "failed" && <div role="alert" className="mb-2 rounded-2xl border bg-card px-4 py-3 text-sm">无法同步已保存的会话。 <Button type="button" variant="ghost" onClick={onRetrySync}>重试同步</Button></div>}
 					{/* The queued-steer indicator (owner spec 2026-10-03): quiet
 					    one-liners above the shell - right-aligned to where its corner
 					    rounding starts, truncated, no background, no container. A
@@ -2847,8 +2883,8 @@ export function DockOverlay({
 								<PluginQuestionDock viewReader={customViewReader} snapshot={pluginQuestion} chatId={chatId} draft={pluginDraft} expanded={expanded} reveal={revealPending} onExpand={expandAndReveal} ready={pluginReady} available={pluginAvailable} reconciliation={reconciliation} readingRef={readingInputRef} onMicAvailable={onPluginMicAvailable} send={onPluginSend} dismiss={onPluginDismiss} prepareSubmission={onPreparePluginQuestion} />
 							) : unreadablePlugin ? (
 								<div className="px-4 py-3">
-									{reconciliation === "syncing" && <p role="status" className="text-sm text-muted-foreground">Preparing question…</p>}
-									{reconciliation === "ready" && <><p role="status" className="text-sm text-muted-foreground">Question unavailable</p><Button type="button" variant="ghost" disabled={!pluginReady} onClick={() => { void finishDictation().then(onPluginDismiss); }}>Dismiss question</Button></>}
+									{reconciliation === "syncing" && <p role="status" className="text-sm text-muted-foreground">正在准备问题…</p>}
+									{reconciliation === "ready" && <><p role="status" className="text-sm text-muted-foreground">问题暂不可用</p><Button type="button" variant="ghost" disabled={!pluginReady} onClick={() => { void finishDictation().then(onPluginDismiss); }}>关闭问题</Button></>}
 								</div>
 							) : pending ? (
 								<QuestionDock
@@ -2934,7 +2970,7 @@ export function DockOverlay({
 				    mid-question unmount), and widening past the floor fades it
 				    back in. */}
 				{(pending || pluginQuestion) && plan && (
-					<Hint label="Open the full plan" side="bottom">
+					<Hint label="打开完整计划" side="bottom">
 <button
 						type="button"
 						data-testid="plan-marginalia"

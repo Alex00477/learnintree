@@ -14,7 +14,7 @@ import type { Phase3 } from "@/src/core";
  *
  * Quiet register (matches the old divider): hairline rules, small chips —
  * never a banner. Probe never renders a divider: phases only advance, so
- * probe is the start of the transcript and "Planning"/"Teaching" are the two
+ * probe is the start of the transcript and "Planning"/"学习" are the two
  * visible seams.
  *
  * Owner, minimal-color round 2: the chip is LABEL-ONLY, deliberately — a
@@ -28,7 +28,7 @@ import type { Phase3 } from "@/src/core";
 const CHIP_LABEL: Record<Phase3, string> = {
 	probe: "Probing",
 	plan: "Planning",
-	teach: "Teaching",
+	teach: "学习",
 };
 
 /** The header label: the phase as a quiet flat tag (owner,

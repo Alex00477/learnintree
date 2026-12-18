@@ -77,9 +77,7 @@ export function ToolCallCard({ part }: ArtifactPartProps) {
 			<div className="mt-2 space-y-2 rounded-xl border bg-card p-3 text-xs">
 				{p.input != null && (
 					<div>
-						<div className="mb-1 font-medium uppercase tracking-wide text-muted-foreground">
-							Input
-						</div>
+						<div className="mb-1 font-medium uppercase tracking-wide text-muted-foreground">输入</div>
 						<pre className="max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed">
 							{JSON.stringify(p.input, null, 2)}
 						</pre>
@@ -87,25 +85,21 @@ export function ToolCallCard({ part }: ArtifactPartProps) {
 				)}
 				{typeof p.errorText === "string" ? (
 					<div>
-						<div className="mb-1 font-medium uppercase tracking-wide text-muted-foreground">
-							Error
-						</div>
+						<div className="mb-1 font-medium uppercase tracking-wide text-muted-foreground">错误</div>
 						<pre className="whitespace-pre-wrap break-all font-mono text-[11px] text-error">
 							{p.errorText}
 						</pre>
 					</div>
 				) : out != null ? (
 					<div>
-						<div className="mb-1 font-medium uppercase tracking-wide text-muted-foreground">
-							Output
-						</div>
+						<div className="mb-1 font-medium uppercase tracking-wide text-muted-foreground">输出</div>
 						<pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed">
 							{out}
 						</pre>
 					</div>
 				) : (
 					p.state !== "output-available" && (
-						<div className="text-muted-foreground italic">running…</div>
+						<div className="text-muted-foreground italic">运行中…</div>
 					)
 				)}
 			</div>

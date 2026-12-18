@@ -1,13 +1,13 @@
 {
   "name": "learnintree",
-  "version": "0.9.4",
+  "version": "0.9.5",
   "license": "AGPL-3.0-only",
   "author": {
     "name": "Alex00477"
   },
   "homepage": "https://github.com/Alex00477/learnintree",
-  "desktopName": "learnharness.desktop",
-  "description": "An agent harness for learning: adaptive teaching, practice, and independent conversation branches.",
+  "desktopName": "learnintree.desktop",
+  "description": "面向学习的 AI 助手：自适应讲解、练习和独立对话分支。",
   "type": "module",
   "private": true,
   "main": "electron/main.cjs",

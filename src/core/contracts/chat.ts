@@ -23,7 +23,16 @@ export type ChatKind = "teach" | "practice";
  * context after the first branch turn. */
 export type ChatBranchKind = "explanation" | "practice";
 export type ChatBranchColor = "black" | "green" | "blue";
+export interface PracticeQuestionGroup {
+	count: number;
+	types: string[];
+	difficulty: string;
+	focus?: string;
+}
 export interface PracticeBranchSettings {
+	/** Preferred grouped format. Missing means a legacy single-group record. */
+	questionGroups?: PracticeQuestionGroup[];
+	/** Legacy single-group fields, retained so existing branches keep their setup. */
 	difficulty?: string;
 	types?: string[];
 	count?: number;

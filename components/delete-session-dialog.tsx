@@ -5,12 +5,12 @@ import type { ChatListItem, FolderDeletionScope } from "@/src/core";
 
 export interface DeleteDialogCopy { label: string; testid: string; heading: string; body: string }
 export const SESSION_DELETE_COPY: DeleteDialogCopy = {
-	label: "Delete session", testid: "delete-session-dialog", heading: "Delete session?",
-	body: "This permanently removes this conversation, its messages, and background jobs. Other branches keep their own context and are not deleted. This cannot be undone.",
+	label: "删除会话", testid: "delete-session-dialog", heading: "确定删除会话？",
+	body: "这会永久删除此对话、消息和后台任务。其他分支保留各自的上下文，不会被删除。此操作无法撤销。",
 };
 export function folderDeleteCopy(input: { sessions: number; subfolders: number; notes: number; parentName: string | null }): DeleteDialogCopy {
-	return { label: "Delete folder", testid: "delete-folder-dialog", heading: "Delete folder?",
-		body: `This permanently removes the folder, ${input.subfolders} subfolders, and ${input.sessions} conversations inside, including their messages and background jobs. This cannot be undone.` };
+	return { label: "删除文件夹", testid: "delete-folder-dialog", heading: "确定删除文件夹？",
+		body: `这会永久删除该文件夹、${input.subfolders} 个子文件夹，以及其中 ${input.sessions} 个会话（含消息和后台任务）。此操作无法撤销。` };
 }
 export function DeleteSessionBody({ chat, busy, failure, onClose, onRun, renderFrame, copy = SESSION_DELETE_COPY }: {
 	chat: Pick<ChatListItem, "id" | "title">; busy: boolean; failure: { code: string; error: string } | null;
@@ -23,8 +23,8 @@ export function DeleteSessionBody({ chat, busy, failure, onClose, onRun, renderF
 		<p className="mt-2 text-sm text-muted-foreground">{copy.body}</p>
 		{failure && <div role="alert" className="mt-3 text-xs text-destructive">{failure.error}</div>}
 		<div className="mt-4 flex justify-end gap-2">
-			<button type="button" data-testid="delete-cancel" onClick={onClose} disabled={busy} className="rounded-sm px-3 py-1.5 text-xs text-muted-foreground disabled:opacity-40">Cancel</button>
-			<button type="button" data-testid="delete-confirm" onClick={onRun} disabled={busy} className="rounded-sm border border-destructive/50 bg-destructive/10 px-3 py-1.5 text-xs text-destructive disabled:opacity-40">{busy ? "Deleting…" : failure ? "Try again" : "Delete"}</button>
+			<button type="button" data-testid="delete-cancel" onClick={onClose} disabled={busy} className="rounded-sm px-3 py-1.5 text-xs text-muted-foreground disabled:opacity-40">取消</button>
+			<button type="button" data-testid="delete-confirm" onClick={onRun} disabled={busy} className="rounded-sm border border-destructive/50 bg-destructive/10 px-3 py-1.5 text-xs text-destructive disabled:opacity-40">{busy ? "正在删除…" : failure ? "重试" : "删除"}</button>
 		</div>
 	</div>;
 	return renderFrame ? renderFrame(frame) : frame;
@@ -44,12 +44,12 @@ function ConfirmDeletion({ item, url, payload, copy, onClose, onDeleted, onStale
 			const res = await fetch(url, { method: "DELETE", ...(payload ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) } : {}) });
 			const body = await res.json() as { error?: string; code?: string; deletedChatIds?: string[] };
 			if (!res.ok) {
-				if (onStale && (body.code === "folder_scope_changed" || body.code === "not_found")) { onStale(body.error ?? "The folder changed. Review it again."); return; }
-				throw Object.assign(new Error(body.error ?? `Delete failed (${res.status})`), { code: body.code });
+				if (onStale && (body.code === "folder_scope_changed" || body.code === "not_found")) { onStale(body.error ?? "文件夹内容已变化，请重新检查。"); return; }
+				throw Object.assign(new Error(body.error ?? `删除失败（${res.status}）`), { code: body.code });
 			}
 			onDeleted(body);
 		} catch (cause) {
-			setFailure({ code: (cause as { code?: string }).code ?? "error", error: cause instanceof Error ? cause.message : "Delete failed. Try again." }); setBusy(false);
+			setFailure({ code: (cause as { code?: string }).code ?? "error", error: cause instanceof Error ? cause.message : "删除失败，请重试。" }); setBusy(false);
 		}
 	};
 	return <DeleteSessionBody chat={item} busy={busy} failure={failure} onClose={onClose} onRun={() => void run()} copy={copy}

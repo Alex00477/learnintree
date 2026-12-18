@@ -52,7 +52,7 @@ export { isDictationActive } from "@/components/dictation-state";
  * Owner round 1 (2026-09-17, first live mic test):
  *   - ONE primary transcription input at all times: the pending
  *     quiz/ask question's field while one waits (text mode → the answer
- *     field, select modes → "Your thinking"), else the page's composer.
+ *     field, select modes → "你的思路"), else the page's composer.
  *     Implemented as a module-level registry the question form claims on
  *     mount — see useDictationTarget below.
  *   - Click → meter IMMEDIATELY (optimistic): the meter strip renders
@@ -307,7 +307,7 @@ export type Dictation = {
 	/** Not idle — from the click until the stop completes (the optimistic window). */
 	active: boolean;
 	/** End + KEEP the transcript: flush the deferred buffer into the primary
-	 *  input (the Stop pill and ⌘D). */
+	 *  input (the 停止 pill and ⌘D). */
 	toggle: () => void;
 	stop: () => void;
 	/** FINISH, THEN CONTINUE (owner, 2026-10-01 "nothing gets lost" round):
@@ -748,7 +748,7 @@ export function useDictation({ append, destination = "primary", disabled = false
  * The stats-bar dictation slot (owner placement, round 1): the row's middle
  * is one strip that is always the full free width —
  *
- *   idle      a wide, quiet "Dictate" button (mic + label, grayed out — the
+ *   idle      a wide, quiet "语音输入" button (mic + label, grayed out — the
  *             whole middle is the affordance, per the owner).
  *   active    optimistic from the CLICK: red stop pill + the fixed-width
  *             meter (no interim text ever shifts it). Spinner while
@@ -809,7 +809,7 @@ export function DictationBar({ dictation, disabled = false }: { dictation: Dicta
 		return (
 			<Hint
 				// The error line truncates in the button; its tooltip reveals it.
-				label={error ?? "Dictate"}
+				label={error ?? "语音输入"}
 				action={error ? undefined : "toggle-dictation"}
 				side="top"
 			>
@@ -824,12 +824,12 @@ export function DictationBar({ dictation, disabled = false }: { dictation: Dicta
 						}
 					}}
 					disabled={disabled || blocked}
-					aria-label={error ? `Dictation failed: ${error}` : "Start dictation"}
+					aria-label={error ? `语音输入失败：${error}` : "开始语音输入"}
 					data-testid="dictation-toggle"
 					className="flex h-7 w-full items-center justify-center gap-1.5 rounded-md border border-border/50 bg-card/50 text-xs text-muted-foreground/70 shadow-lg backdrop-blur transition-colors hover:border-border hover:text-muted-foreground"
 				>
 					<MicIcon className="size-3.5" />
-					<span className="max-w-full truncate">{error ?? "Dictate"}</span>
+					<span className="max-w-full truncate">{error ?? "语音输入"}</span>
 				</button>
 			</Hint>
 		);
@@ -837,17 +837,17 @@ export function DictationBar({ dictation, disabled = false }: { dictation: Dicta
 
 	return (
 		<div className="flex w-full min-w-0 items-center gap-2" data-testid="dictation-bar">
-			<Hint label="Stop dictation (Esc)" side="top">
+			<Hint label="停止语音输入（Esc）" side="top">
 				<button
 					type="button"
 					onClick={toggle}
 					disabled={phase === "stopping"}
-					aria-label="Stop dictation"
+					aria-label="停止语音输入"
 					data-testid="dictation-toggle"
 					className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-destructive/10 px-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/20"
 				>
 					{phase === "stopping" ? <Loader2Icon className="size-3.5 animate-spin" /> : <MicIcon className="size-3.5" />}
-					Stop
+					停止
 				</button>
 			</Hint>
 			<span className="size-1.5 shrink-0 animate-pulse rounded-full bg-destructive" aria-hidden />

@@ -31,7 +31,7 @@ test("activation explicitly registers gallery sidebar and teaching/practice-only
     await f.actions[0]!.run({ placement: "sidebar", surface: "sidebar" });
     assert.deepEqual(f.opened, ["gallery"]);
     const surface = f.actions[1]!;
-    for (const context of [{ placement: "sidebar", surface: "sidebar" }, { placement: "graph", surface: "graph" }, { placement: "top-bar", surface: "plugin-view", pluginId: "ui-showcase", viewId: "gallery" }] as const) assert.throws(() => surface.run(context), /native session top-bar context/);
+    for (const context of [{ placement: "sidebar", surface: "sidebar" }, { placement: "graph", surface: "graph" }, { placement: "top-bar", surface: "plugin-view", pluginId: "ui-showcase", viewId: "gallery" }] as const) assert.throws(() => surface.run(context as never), /native session top-bar context/);
     assert.equal(fixture.records.length, 0, "Rejected contexts must not call openSurface");
     for (const kind of ["teaching", "practice"] as const) {
       const target = Object.freeze({}) as Extract<Parameters<PluginAction["run"]>[0], { surface: "session" }>["surfaceTarget"];
