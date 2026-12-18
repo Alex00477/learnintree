@@ -1,0 +1,1 @@
+LearnInTree community plugin README license notices are maintained with the project catalog.

@@ -1,0 +1,16 @@
+/** The native common practice pose fields, shared unchanged by plugin poses. */
+import { Type } from "typebox";
+
+export const practiceProblemInputSchema = Type.Object({
+	statement: Type.String({
+		description:
+			"REQUIRED — the problem as the learner sees it (markdown + LaTeX). Must be self-contained and " +
+			"solvable from the session's material. NEVER announces the target proposition.",
+	}),
+	mode: Type.Union([Type.Literal("recall"), Type.Literal("discrimination"), Type.Literal("composition")], {
+		description: "REQUIRED — the demand mode: recall, discrimination, or composition (bare words, no quotes).",
+	}),
+	modelSolution: Type.String({
+		description: "REQUIRED — the full solution, moves in order, committed BEFORE the learner sees the problem. This IS the reveal — conclude shows it verbatim; never re-author it.",
+	}),
+});

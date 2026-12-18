@@ -1,0 +1,203 @@
+/**
+ * Storage ports (the hexagonal seams — vision §1 "storage stays swappable").
+ *
+ * One port per ENTITY, with domain operations — never one generic
+ * key/value interface. Core and the service layer that orbits it code
+ * against these types only; concrete adapters live in src/store/ (fs
+ * JSON/JSONL today, SQLite drop-in later) and are wired exactly once, in
+ * the composition root (src/server/stores.ts). Dependencies point one way:
+ * adapters may import core; core NEVER imports an adapter.
+ */
+
+import type { LhMessage } from "./native-messages.ts";
+import type { PluginAgentRecord } from "./plugin-agents.ts";
+import type { PluginTaskRecord } from "./plugin-workers.ts";
+import type {
+	ChatBranchKind,
+	ChatBranch,
+	ChatRecord,
+	ImageSnapshot,
+	ChatSettings,
+	ChatSummary,
+	JobKind,
+	JobRecord,
+	PluginJobMetadata,
+	PlanTree,
+	TurnUsage,
+} from "./contracts.ts";
+import type { UserSettings } from "./settings.ts";
+import type { Theme, ThemeFile } from "./themes.ts";
+
+// ─── Plugin sessions — plugin-owned data, separate from core chats ──────────
+
+/** One writer per plugin directory. Failed atomic replacements must throw. */
+export interface PluginAgentRecordStore {
+	list(): PluginAgentRecord[];
+	get(id: string): PluginAgentRecord | null;
+	save(record: PluginAgentRecord): void;
+}
+
+/** One writer per plugin task directory; accepted results require an atomic save. */
+export interface PluginTaskRecordStore {
+	list(): PluginTaskRecord[];
+	get(id: string): PluginTaskRecord | null;
+	save(record: PluginTaskRecord): void;
+}
+
+// ─── ChatStore — the session record's home (data/chats) ─────────────────────
+
+export interface ChatStore {
+	/** Create a session record (persisted immediately). */
+	/** Create a session record; kind "practice" marks a practice session
+	 *  (absent = teach, the default). */
+	createChat(title: string, kind?: "practice"): ChatRecord;
+	/** The full record, or null if unknown id / corrupt file. */
+	getChat(id: string): ChatRecord | null;
+	/** Create an independent branch from a saved history position. */
+	createBranch(id: string, input: { kind: ChatBranchKind; sourceMessageId?: string; practice?: ChatBranch["practice"]; question?: string }): ChatRecord;
+	/** All sessions, newest activity first (the sidebar's list view). */
+	listChats(): ChatSummary[];
+	/** Persist the full native message list (the record IS the agent
+	 * state — Wave B, owner-approved 2026-09-26). */
+	saveMessages(id: string, messages: LhMessage[]): void;
+	/** Save a processed picture once, without changing conversation activity/order. */
+	saveImageSnapshot(id: string, snapshotId: string, image: ImageSnapshot): void;
+	/** Persist the session plan tree (plan tools call this in execute). */
+	saveTree(id: string, tree: PlanTree): void;
+	/** Append one usage entry to the record's turn log (the money channel,
+	 * 2026-09): idempotent per turn id — each request carries its own, so
+	 * a turn persisted twice appends once while continuation turns (which
+	 * share a response message id) each keep their usage. */
+	appendTurnUsage(id: string, entry: TurnUsage): void;
+	/** Persist the per-chat model/thinking settings (the model control).
+	 *  Replace-whole: the picker sends the complete settings object. */
+	saveSettings(id: string, settings: ChatSettings): void;
+	/** Rename a session (the header's click-to-edit title, 2026-09-17).
+	 * Like saveSettings: a rename is NOT conversation activity — updatedAt
+	 * stays put, so sidebar order never churns on a rename. */
+	renameChat(id: string, title: string): ChatRecord;
+	/** Delete the session record entirely. False when the id is unknown. */
+	deleteChat(id: string): boolean;
+}
+
+/** Presentation folders for saved sessions. */
+export interface SourceOrganizationStore {
+	read(): import("./source-organization.ts").SourceOrganization;
+	write(state: import("./source-organization.ts").SourceOrganization): void;
+}
+
+// ─── JobStore — background sub-agent jobs (data/jobs) ─────────────────────────
+
+export interface CreateJobInit {
+	kind: JobKind;
+	chatId: string;
+	toolCallId: string;
+	/** First activity line (defaults to "starting"). */
+	activity?: string;
+	/** Host-owned plugin worker linkage, not model-selected routing. */
+	plugin?: PluginJobMetadata;
+	/** Saved on the job before its worker is spawned. */
+	input?: unknown;
+}
+
+/** Mergeable fields — identity (id, kind, chatId, toolCallId, createdAt) is immutable. */
+export type JobPatch = Partial<Omit<JobRecord, "id" | "kind" | "chatId" | "toolCallId" | "createdAt">>;
+
+export interface JobStore {
+	/** Create a running job (keyed by toolCallId for spawn dedup). */
+	createJob(init: CreateJobInit): JobRecord;
+	getJob(id: string): JobRecord | null;
+	/** Merge a patch into the record; null if unknown id. */
+	updateJob(id: string, patch: JobPatch): JobRecord | null;
+	/** All jobs for a chat, newest activity first. */
+	listJobs(chatId: string): JobRecord[];
+	/** The job fulfilling a given tool part, if any (spawn-hook dedup). */
+	findJobByToolCallId(chatId: string, toolCallId: string): JobRecord | null;
+	/** Delete every job record for a chat — running or finished (session-
+	 *  deletion wave 6). Returns how many files were removed. The deletion
+	 *  route refuses while jobs are still running, so by the time this
+	 *  fires every record is terminal. */
+	deleteJobsForChat(chatId: string): number;
+}
+
+// ─── SettingsStore — THE user settings record (settings-storage wave, 2026-09-19) ──
+
+/**
+ * The one record for every non-secret product preference (core/settings.ts
+ * UserSettings — delta semantics, see that module's doc). The store is
+ * replace-whole on the RECORD; per-section scoping is a server-band concern
+ * (single process, no stale-client hazard to defend against at this seam).
+ * Schema-version lazy migration happens inside readSettings, never in
+ * the callers. (The legacy default-settings.json fold died with the chat
+ * section — per-session models, owner 2026-09-28.)
+ */
+export interface SettingsStore {
+	/** The sanitized record, or null when none exists yet (first boot). */
+	readSettings(): UserSettings | null;
+	/** Persist the record (replace-whole). Callers pass a SANITIZED record. */
+	writeSettings(settings: UserSettings): void;
+}
+
+// ─── ThemeStore — imported custom themes (theme wave, 2026-11-04) ──────────
+
+/**
+ * Custom themes as `<id>.json` files under config.THEMES_DIR, one per
+ * imported theme (core/themes.ts ThemeFile shape). The store persists
+ * what it is given; validation and id choice are the route's concern.
+ * Unreadable or invalid files are skipped on list, never thrown.
+ */
+export interface ThemeStore {
+	/** Every valid custom theme on disk, sorted by id. */
+	listThemes(): Theme[];
+	/** One custom theme, or null when the file is absent or invalid. */
+	readTheme(id: string): Theme | null;
+	/** Persist a theme file at `<id>.json` (creates the dir). */
+	writeTheme(id: string, theme: ThemeFile): void;
+	/** Remove `<id>.json`, if present. */
+	deleteTheme(id: string): void;
+}
+
+// ─── PromptOverrideStore — per-segment system-prompt overrides (2026-09-19) ──
+
+/**
+ * User text overriding ONE source prompt segment (the shared base or one
+ * numeric fragment), stored at the data-dir seam mirroring the source
+ * layout (config.PROMPTS_OVERRIDE_DIR). File presence is NOT the override:
+ * the settings record's agent.prompts switch is the explicit on/off, so a
+ * user can keep a customized file on disk while running the source default.
+ * The segment LIST is always derived from source at runtime — see the
+ * adapter (src/store/prompt-overrides.ts) for the loader rules.
+ */
+export interface PromptOverrideStore {
+	/** Every override path currently on disk ("system-prompt.md",
+	 *  "teacher/20-teaching.md", ...), POSIX-relative, sorted. */
+	listOverrides(): string[];
+	/** The override text, or null when the path has no file. */
+	readOverride(segmentPath: string): string | null;
+	/** Persist override text for a segment path (creates parents). */
+	writeOverride(segmentPath: string, text: string): void;
+	/** Remove the override file, if present (switches are untouched — an
+	 *  on-switch with no file composes the source default, inert). */
+	deleteOverride(segmentPath: string): void;
+}
+
+// ─── AuthStore — BYOK provider keys (auth-keys wave, 2026-09-19) ────────────
+
+/**
+ * The long-standing flat {VAR: value} auth.json map (config.AUTH_FILE) —
+ * the same file the Electron app has always hand-edited, now first-class
+ * server-managed. Values are opaque strings: shape validation is a
+ * server-band concern (core/auth-keys.ts validateKeyShape — the store
+ * persists what it is given); env precedence is a server-band concern
+ * too (src/server/keys.ts). Unknown vars ride along verbatim.
+ */
+export interface AuthStore {
+	/** The whole map — absent or corrupt file = {} ("no keys yet", the
+	 *  documented first-boot state). Never throws. */
+	authVars(): Record<string, string>;
+	/** Set one VAR (atomic write, mode 0600 always, other vars preserved). */
+	setAuthVar(name: string, value: string): void;
+	/** Remove one VAR if present (absent = no-op, still a silent success). */
+	deleteAuthVar(name: string): void;
+}
+
