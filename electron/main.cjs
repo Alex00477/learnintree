@@ -44,7 +44,7 @@ const path = require("node:path");
 // renderer owns the number; this is the IPC widen target).
 const SIDEBAR_AUTOCLOSE = 928;
 
-const PRODUCT_NAME = "LearnInTree";
+const PRODUCT_NAME = "灵枝";
 
 // Keep the existing profile so upgrades retain chats, keys and settings.
 // The visible application name and installer identity are LearnInTree;

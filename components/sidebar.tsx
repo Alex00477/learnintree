@@ -912,9 +912,10 @@ function SessionsSidebar() {
 						<Link
 							href="/"
 							aria-label="主页"
-							className="lh-no-drag flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
+							className="lh-no-drag flex h-9 shrink-0 items-center gap-2 rounded-md px-2 transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
 						>
 							<LhMark className="size-6" />
+							<span className="font-title text-lg tracking-tight">灵枝</span>
 						</Link>
 					</Hint>
 					<Hint label="收起侧边栏" action="toggle-sidebar">

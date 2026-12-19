@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { usePathname } from "next/navigation";
 import { useChatSession } from "@/components/session";
 import { usePlugins } from "./plugins";
@@ -1004,6 +1004,37 @@ export function Chat({
 	const [branchCreating, setBranchCreating] = useState(false);
 	const [branchError, setBranchError] = useState<string | null>(null);
 	const router = useRouter();
+	const [conversationTreeWidth, setConversationTreeWidth] = useState(520);
+	const [viewportWidth, setViewportWidth] = useState(1280);
+	const treeResizeRef = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
+	const treeWidthKey = "lh.conversation-tree-width";
+	const maxTreeWidth = Math.min(900, Math.max(320, viewportWidth - (viewportWidth >= 928 ? 648 : 360)));
+	const treePanelWidth = Math.min(conversationTreeWidth, maxTreeWidth);
+	useEffect(() => {
+		const saved = Number(window.localStorage.getItem(treeWidthKey));
+		if (Number.isFinite(saved)) setConversationTreeWidth(Math.min(900, Math.max(320, saved)));
+		const onResize = () => setViewportWidth(window.innerWidth);
+		onResize();
+		window.addEventListener("resize", onResize);
+		return () => window.removeEventListener("resize", onResize);
+	}, []);
+	const beginTreeResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+		if (event.button !== 0) return;
+		const startWidth = event.currentTarget.parentElement?.getBoundingClientRect().width ?? treePanelWidth;
+		treeResizeRef.current = { pointerId: event.pointerId, startX: event.clientX, startWidth };
+		event.currentTarget.setPointerCapture(event.pointerId);
+	};
+	const moveTreeResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+		const current = treeResizeRef.current;
+		if (!current || current.pointerId !== event.pointerId) return;
+		const next = Math.min(maxTreeWidth, Math.max(320, current.startWidth - (event.clientX - current.startX)));
+		setConversationTreeWidth(next);
+		window.localStorage.setItem(treeWidthKey, String(next));
+	};
+	const finishTreeResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+		if (treeResizeRef.current?.pointerId !== event.pointerId) return;
+		treeResizeRef.current = null;
+	};
 	const createExplanationBranchFrom = useCallback(async (messageId: string) => {
 		if (!messageId || branchCreating) return;
 		setBranchCreating(true); setBranchError(null);
@@ -1026,7 +1057,7 @@ export function Chat({
 	transcriptElementRef.current = transcriptElement;
 	useEffect(() => {
 		if (!treeView || !selectedMessageId) return;
-		const frame = requestAnimationFrame(() => document.getElementById(messageAnchorId(selectedMessageId))?.scrollIntoView({ behavior: "smooth", block: "center" }));
+		const frame = requestAnimationFrame(() => document.getElementById(messageAnchorId(selectedMessageId))?.scrollIntoView({ behavior: "smooth", block: "start" }));
 		return () => cancelAnimationFrame(frame);
 	}, [treeView, selectedMessageId, messages.length]);
 	const citationActions = useMemo<CitationActions>(() => ({
@@ -1590,8 +1621,8 @@ export function Chat({
 		    dock overlays the column bottom (outside the scroller); a spacer in
 		    the transcript reserves its height. data-session-surface scopes the
 		    session's reading rules (no-wrap inline code/math, globals.css). */}
-		<div data-session-surface="" className="flex h-dvh">
-			<div className={`flex min-w-0 flex-col ${treeView ? "shrink-0" : "flex-1"}`} style={treeView ? { width: "min(46vw, 48rem)", minWidth: 360 } : undefined}>
+		<div data-session-surface="" className="flex h-dvh w-full min-w-0 flex-row">
+			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 				{/* The top bar is its own block (owner, top-fade round 4): in flow
 				    above the scroller on the plain page background — no gradient. Its
 				    bottom outline (border-b border-border) matches the one that
@@ -2172,9 +2203,25 @@ export function Chat({
 				</SurfaceRegion>
 				<AbortTurnDialog mode={abortAsk} onClose={closeAbortAsk} onConfirm={confirmAbort} busy={busy} />
 				</div>
-			{treeView && <ConversationTree chatId={chatId} selectedMessageId={selectedMessageId} treeKey={`${messages.length}:${busy ? "busy" : "idle"}`}
-				onSelect={(sessionId, messageId) => router.push(`/chat/${encodeURIComponent(sessionId)}?view=tree${messageId ? `&turn=${encodeURIComponent(messageId)}` : ""}`)} />}
 			</div>
+			{treeView && <div className="relative flex min-h-0 min-w-0 shrink-0 border-l border-border/70" style={{ width: treePanelWidth }}>
+				<div
+					role="separator"
+					aria-orientation="vertical"
+					aria-label="调整对话树宽度"
+					data-testid="conversation-tree-resizer"
+					onPointerDown={beginTreeResize}
+					onPointerMove={moveTreeResize}
+					onPointerUp={finishTreeResize}
+					onPointerCancel={finishTreeResize}
+					className="group absolute inset-y-0 left-0 z-10 w-2 -translate-x-1/2 cursor-col-resize touch-none"
+					title="拖动调整对话树宽度"
+				>
+					<span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border/70 transition-colors group-hover:bg-primary/70" />
+				</div>
+				<ConversationTree chatId={chatId} selectedMessageId={selectedMessageId} treeKey={`${messages.length}:${busy ? "busy" : "idle"}`}
+					onSelect={(sessionId, messageId) => router.push(`/chat/${encodeURIComponent(sessionId)}?view=tree${messageId ? `&turn=${encodeURIComponent(messageId)}` : ""}`)} />
+			</div>}
 		</div>
 		</CitationActionsContext.Provider>
 		</JobsContext.Provider>

@@ -17,7 +17,7 @@ const ui = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 const prose = Source_Sans_3({ subsets: ["latin"], variable: "--font-sans3" });
 
 export const metadata: Metadata = {
-	title: "LearnInTree",
+	title: "灵枝",
 	description: "面向教学、练习与对话分支的自适应学习工具。",
 };
 

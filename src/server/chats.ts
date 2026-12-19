@@ -66,6 +66,60 @@ export function deleteIdleChatRecord(chatId: string): ChatDeleteOutcome {
 	return { ok: true, jobsRemoved: finishChatRecordDeletion(chatId) };
 }
 
+export type LeafDeleteOutcome =
+	| { ok: false; status: 400; code: "invalid_leaf"; error: string }
+	| { ok: false; status: 404; code: "not_found"; error: string }
+	| { ok: false; status: 409; code: "turn_in_flight" | "jobs_running" | "not_leaf"; error: string; jobIds: string[] }
+	| { ok: true; kind: "deleted" | "truncated"; chatId: string; removedMessages: number; parentChatId?: string };
+
+function isLearnerTurn(message: { role: string; customType?: string }): boolean {
+	return message.role === "user" || (message.role === "custom" && message.customType === "practice-thinking");
+}
+
+/** Remove a terminal visual turn. A branch that contains only its opening
+ * turn is removed as a record; all other leaves truncate the current record
+ * before the learner message, preserving earlier context and descendants
+ * that were rooted in earlier turns. */
+export async function deleteLeafChatNode(chatId: string, messageId: string): Promise<LeafDeleteOutcome> {
+	const record = stores.chatStore.getChat(chatId);
+	if (!record) return { ok: false, status: 404, code: "not_found", error: "No such session" };
+	const blocker = runningWorkBlocker(chatId);
+	if (blocker) return blocker;
+
+	const targetIndex = record.messages.findIndex(message => message.id === messageId);
+	if (targetIndex < 0 || !isLearnerTurn(record.messages[targetIndex]!)) {
+		return { ok: false, status: 400, code: "invalid_leaf", error: "只能删除对话树中的末端学习轮次。" };
+	}
+	const nextLearnerIndex = record.messages.findIndex((message, index) => index > targetIndex && isLearnerTurn(message));
+	if (nextLearnerIndex >= 0) {
+		return { ok: false, status: 409, code: "not_leaf", error: "这个结点后面还有对话，不能删除。", jobIds: [] };
+	}
+
+	const endIndex = record.messages.length - 1;
+	const targetMessageIds = new Set(record.messages.slice(targetIndex, endIndex + 1).map(message => message.id));
+	const directChildren = stores.chatStore.listChats()
+		.map(summary => stores.chatStore.getChat(summary.id))
+		.filter((child): child is NonNullable<typeof child> => !!child && child.branch?.parentChatId === chatId);
+	const dependentChild = directChildren.some(child => !child.branch?.sourceMessageId || targetMessageIds.has(child.branch.sourceMessageId));
+	if (dependentChild) {
+		return { ok: false, status: 409, code: "not_leaf", error: "这个结点还有分支，不能删除。", jobIds: [] };
+	}
+
+	if (record.branch && directChildren.length === 0) {
+		const parent = stores.chatStore.getChat(record.branch.parentChatId);
+		const inheritedIds = new Set(parent?.messages.map(message => message.id) ?? []);
+		const ownLearnerBefore = record.messages.slice(0, targetIndex).some(message => isLearnerTurn(message) && !inheritedIds.has(message.id));
+		if (!ownLearnerBefore) {
+			const deleted = await deleteChatSession(chatId);
+			if (!deleted.ok) return deleted;
+			return { ok: true, kind: "deleted", chatId, parentChatId: record.branch.parentChatId, removedMessages: record.messages.length };
+		}
+	}
+
+	const result = stores.chatStore.truncateChatAtMessage(chatId, messageId);
+	return { ok: true, kind: "truncated", chatId, removedMessages: result.removedMessageIds.length };
+}
+
 function finishChatRecordDeletion(chatId: string): number {
 	const jobsRemoved = stores.jobStore.deleteJobsForChat(chatId);
 	if (!stores.chatStore.deleteChat(chatId)) throw new Error("Could not remove the selected session record.");

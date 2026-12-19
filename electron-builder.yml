@@ -1,4 +1,4 @@
-# electron-builder config — LearnInTree desktop (macOS arm64; Windows/Linux x64).
+# electron-builder config — LearnInTree desktop (Windows x64).
 #
 # Shape (fact-checked 2026-09-17):
 #   - the app's real server (.next/standalone, curated by
@@ -6,26 +6,11 @@
 #     because native .node/dylib can't dlopen from a read-only archive and
 #     server.js process.chdir()s into its own dir;
 #   - the asar holds only the shell (electron/main.cjs + package.json);
-#   - signed + notarized since 2026-10-08 (Developer ID Application cert in
-#     the login keychain; notary credentials in the LH_NOTARY keychain
-#     profile; the profile + team env vars are baked into desktop:dist).
 appId: com.alex00477.learnintree
 productName: LearnInTree
 directories:
   output: dist
-# Icons (owner ruling, 2026-10-13) — per-platform sources in build/:
-#   mac   build/icon.icon  — the Icon Composer document (layered Liquid
-#         Glass); actool (Xcode 26+) compiles Assets.car (CFBundleIconName,
-#         macOS 26+ renders the true layered icon) + an actool fallback icns
-#         capped at 256px, which scripts/after-pack.cjs swaps for the
-#         hand-packed full-res build/icon.icns (pre-Tahoe keeps 16→1024).
-#         Requires actool ≥ 26: desktop:dist injects DEVELOPER_DIR locally;
-#         the release workflow's mac job runs setup-xcode.
-#   win   build/icon.ico  — generated (16→256) from the flat design by
-#         scripts/make-icons.mjs.
-#   linux build/icon.png  — 512×512, same script. Rounded squircle with
-#         baked transparency on both (owner ruling) — Windows/Linux don't
-#         mask, the shape ships in the artwork.
+# Windows x64 icon is generated from the shared source by scripts/make-icons.mjs.
 files:
   # Only the shell goes into the asar. ORDER IS LOAD-BEARING (payload
   # wave, 2026-09-24): electron-builder's dependency collector packs the
@@ -102,58 +87,6 @@ extraResources:
       - "!standalone/.next/static/**/*"
   - from: .next/static
     to: server/standalone/.next/static
-mac:
-  # The backend's --require runs before Next loads. Keep this resource
-  # outside app.asar so early Node-mode loading needs no ASAR support.
-  extraResources:
-    - from: electron/server-title-guard.cjs
-      to: server-title-guard.cjs
-  icon: build/icon.icon
-  # zip rides next to dmg (flipped 2026-10-08): Squirrel.Mac — Electron's
-  # macOS auto-updater — installs from ZIP and cannot read DMGs. DMG is
-  # for humans; ZIP + blockmap are the updater's payload.
-  target:
-    - target: dmg
-      arch:
-        - arm64
-    - target: zip
-      arch:
-        - arm64
-  # Keep Chinese native dialogs available alongside English.
-  electronLanguages:
-    - zh-CN
-    - zh-TW
-    - en
-  category: public.app-category.education
-  # Laid for the STT milestone (researcher-verified): the TCC mic prompt
-  # reads this string; macOS asks regardless of Electron's own handlers.
-  extendInfo:
-    NSMicrophoneUsageDescription: "LearnInTree 仅将麦克风用于会话中的语音输入。"
-  hardenedRuntime: true
-  entitlements: build/entitlements.mac.plist
-  # Signing + notarization (flipped 2026-10-08): identity auto-detects the
-  # Developer ID Application certificate from the login keychain;
-  # notarize: true makes electron-builder sign → submit to Apple's notary
-  # service → staple the ticket, all inside this one build (credentials
-  # via the LH_NOTARY keychain profile, env baked into desktop:dist).
-  # Adds minutes per build (Apple's scan queue). Verification battery:
-  # codesign --verify --deep / spctl --assess / stapler validate.
-  notarize: true
-dmg:
-  title: "${productName} ${version}"
-  # Owner artwork: 540×380 at 1×; the sibling background@2x.png is
-  # combined into a Retina TIFF by dmg-builder. Centres use 1× coordinates.
-  background: build/background.png
-  iconSize: 80
-  contents:
-    - x: 130
-      y: 190
-      type: file
-    - x: 410
-      y: 190
-      type: link
-      path: /Applications
-afterPack: scripts/after-pack.cjs
 win:
   icon: build/icon.ico
   target:
@@ -169,30 +102,11 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-linux:
-  icon: build/icon.png
-  target:
-    - target: AppImage
-      arch:
-        - x64
-    - target: deb
-      arch:
-        - x64
-  artifactName: "${productName}-${version}-${arch}.${ext}"
-  category: Education
-  # Match Electron's app_id/WM_CLASS to the installed desktop launcher.
-  syncDesktopName: true
-  # Both targets update via electron-updater 6.8.9. AppImage replaces its
-  # own file; deb uses dpkg/apt and may request administrator permission.
 publish:
-  # Update feed = GitHub Releases (decided 2026-10-08): latest-mac.yml +
-  # zip/blockmap live on releases; electron-updater reads them anonymously.
-  # REQUIRES THE REPO TO BE PUBLIC before 0.3.0 ships — anonymous downloads
-  # from a private repo are impossible, and a token baked into the app
-  # would be a leak. desktop:dist passes no --publish flag, so builds never
-  # upload; publishing happens at release time (GH_TOKEN + --publish).
+  # Windows update feed and installer artifacts are published to GitHub Releases.
+  # Local desktop:dist builds never upload; tagged release builds publish from CI.
   - provider: github
     owner: Alex00477
     repo: learnintree
-    # All three CI jobs contribute assets; only the owner publishes it.
+    # The Windows release job is the sole artifact publisher.
     releaseType: draft

@@ -188,6 +188,29 @@ function saveMessages(id: string, messages: LhMessage[]): void {
 	writeChat(record);
 }
 
+/** Truncate a validated terminal turn. The service layer checks that the
+ * target is a leaf and that no live work is attached before calling this
+ * storage operation. Usage entries and plan markers that belong to removed
+ * messages leave with the removed transcript. */
+function truncateChatAtMessage(id: string, messageId: string): { removedMessageIds: string[] } {
+	const record = getChat(id);
+	if (!record) throw new Error(`Chat not found: ${id}`);
+	const index = record.messages.findIndex(message => message.id === messageId);
+	if (index < 0) throw new Error("Leaf message not found");
+	const removed = record.messages.slice(index);
+	const removedMessageIds = removed.map(message => message.id).filter(Boolean);
+	const removedIds = new Set(removedMessageIds);
+	record.messages = record.messages.slice(0, index);
+	if (record.turns) record.turns = record.turns.filter(turn => !removedIds.has(turn.messageId));
+	if (record.tree && removed.some(message => message.role === "custom" && message.customType === "plan-block")) {
+		record.tree = undefined;
+	}
+	record.updatedAt = new Date().toISOString();
+	writeChat(record);
+	emit("chats-changed", {});
+	return { removedMessageIds };
+}
+
 /** A synchronous read/merge/write keeps concurrent worker and turn writes from losing snapshots. */
 function saveImageSnapshot(id: string, snapshotId: string, image: ImageSnapshot): void {
 	if (!/^[a-f0-9]{64}$/.test(snapshotId) || createHash("sha256").update(Buffer.from(image.data, "base64")).digest("hex") !== snapshotId) {
@@ -271,6 +294,7 @@ export const chatStore: ChatStore = {
 	getChat,
 	listChats,
 	saveMessages,
+	truncateChatAtMessage,
 	saveImageSnapshot,
 	saveTree,
 	saveSettings,

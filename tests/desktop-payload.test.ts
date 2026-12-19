@@ -58,7 +58,7 @@ function withPayload(test: (fixture: {
 			write(`examples/plugins/${id}/dist/manifest.json`, JSON.stringify({ apiVersion: 1, id, name: id, version: "1.0.0", minAppVersion: "0.3.7", main: "main.js" }));
 			write(`examples/plugins/${id}/dist/main.js`, "export function activate() {};");
 		}
-		for (const file of ["SKILL.md", "README.md"]) write(`skills/learnintree-plugins/${file}`, fs.readFileSync(new URL(`../skills/learnintree-plugins/${file}`, import.meta.url), "utf8"));
+		for (const file of ["SKILL.md", "README.md"]) write(`skills/learnharness-plugins/${file}`, fs.readFileSync(new URL(`../skills/learnharness-plugins/${file}`, import.meta.url), "utf8"));
 		write(path.join(STANDALONE, "server.js"));
 		write(path.join(".next", "static", "runtime.js"));
 		write(path.join("public", "asset.txt"));
