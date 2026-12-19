@@ -1,4 +1,9 @@
-import { deleteLeafChatNode } from "@/src/server";
+import { deleteLeafChatNode, leafDeleteTargetId } from "@/src/server";
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+	const { id } = await params;
+	return Response.json({ messageId: leafDeleteTargetId(id) });
+}
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params;

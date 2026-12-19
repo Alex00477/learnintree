@@ -69,7 +69,7 @@ import { PlanBlock, PlanPopup, latestTree } from "@/components/plan-block";
 import { PlanMarginalia, planExists } from "@/components/plan-window";
 import { MermaidOverlay, SessionMermaidContext, type SessionImage } from "@/components/session-overlay";
 import { AbortTurnDialog, type AbortMode } from "@/components/abort-turn-dialog";
-import { ArrowRightIcon, DumbbellIcon, GitBranchIcon, WaypointsIcon, WorkflowIcon } from "lucide-react";
+import { ArrowRightIcon, DumbbellIcon, GitBranchIcon, LoaderCircleIcon, Trash2Icon, WaypointsIcon, WorkflowIcon } from "lucide-react";
 import type { PlanBlockData } from "@/src/core";
 import { QuestionDock } from "@/components/question-dock";
 import { PluginQuestionDock } from "./plugin-question-dock";
@@ -1003,7 +1003,25 @@ export function Chat({
 	const [branchSourceMessageId, setBranchSourceMessageId] = useState<string | null>(null);
 	const [branchCreating, setBranchCreating] = useState(false);
 	const [branchError, setBranchError] = useState<string | null>(null);
+	const [leafTarget, setLeafTarget] = useState<string | null>(null);
+	const [deletingLeaf, setDeletingLeaf] = useState(false);
+	const [leafError, setLeafError] = useState<string | null>(null);
+	const [leafRevision, setLeafRevision] = useState(0);
 	const router = useRouter();
+	useEffect(() => {
+		if (busy) return;
+		const abort = new AbortController();
+		void fetch(`/api/chats/${encodeURIComponent(chatId)}/leaf`, { signal: abort.signal, cache: "no-store" })
+			.then(async response => {
+				if (!response.ok) throw new Error("leaf status failed");
+				const result = await response.json() as { messageId?: string | null };
+				if (!abort.signal.aborted) setLeafTarget(typeof result.messageId === "string" ? result.messageId : null);
+			})
+			.catch(() => {
+				if (!abort.signal.aborted) setLeafTarget(null);
+			});
+		return () => abort.abort();
+	}, [busy, chatId, leafRevision, messages.length]);
 	const [conversationTreeWidth, setConversationTreeWidth] = useState(520);
 	const [viewportWidth, setViewportWidth] = useState(1280);
 	const treeResizeRef = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
@@ -1055,11 +1073,6 @@ export function Chat({
 	}, []);
 	const transcriptElementRef = useRef<HTMLElement | null>(null);
 	transcriptElementRef.current = transcriptElement;
-	useEffect(() => {
-		if (!treeView || !selectedMessageId) return;
-		const frame = requestAnimationFrame(() => document.getElementById(messageAnchorId(selectedMessageId))?.scrollIntoView({ behavior: "smooth", block: "start" }));
-		return () => cancelAnimationFrame(frame);
-	}, [treeView, selectedMessageId, messages.length]);
 	const citationActions = useMemo<CitationActions>(() => ({
 		editComment: (citation, source) => setCitationEdit({ citation, link: source.link, start: source.start, host: source.host, input: source.host.closest<HTMLElement>("[data-file-path-input]") ?? undefined }),
 		openSource: (citation) => {
@@ -1161,6 +1174,33 @@ export function Chat({
 		// sync must never automatically replace a reply that failed to save.
 		continueIfOwed(record.messages);
 	}, [readRecord, continueIfOwed]);
+
+	const deleteLeafTurn = useCallback(async () => {
+		const messageId = leafTarget;
+		if (!messageId || deletingLeaf) return;
+		if (!window.confirm("删除最后一轮对话以及它之后的内容？此操作无法撤销。")) return;
+		setDeletingLeaf(true);
+		setLeafError(null);
+		try {
+			const response = await fetch(`/api/chats/${encodeURIComponent(chatId)}/leaf`, {
+				method: "DELETE",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ messageId }),
+			});
+			const result = await response.json() as { error?: string; kind?: "deleted" | "truncated"; chatId?: string; parentChatId?: string };
+			if (!response.ok) throw new Error(result.error ?? "删除叶子结点失败。");
+			if (result.kind === "deleted" && result.parentChatId) {
+				router.push(`/chat/${encodeURIComponent(result.parentChatId)}${treeView ? "?view=tree" : ""}`);
+				return;
+			}
+			setLeafTarget(null);
+			await syncFromServer();
+			setDeletingLeaf(false);
+		} catch (cause) {
+			setDeletingLeaf(false);
+			setLeafError(cause instanceof Error ? cause.message : "删除叶子结点失败。");
+		}
+	}, [chatId, deletingLeaf, leafTarget, router, syncFromServer, treeView]);
 
 	// The settled terminal's other half (stream-reattach wave): the
 	// transport resolved turn-settled — no turn running, the record is
@@ -1539,6 +1579,9 @@ export function Chat({
 		if (p.chatId !== chatId) return;
 		setCompacting(p.running);
 	});
+	useServerEvent("chats-changed", () => {
+		setLeafRevision(revision => revision + 1);
+	});
 	useServerEvent("record-changed", (p) => {
 		// The silent dismissal write (A2, 2026-10-03): no turn ever ran, so
 		// only the record moved. Other tabs and post-error windows adopt;
@@ -1763,7 +1806,7 @@ export function Chat({
 				{branchError && <div role="alert" className="border-b border-destructive/30 bg-destructive/5 px-4 py-2 text-xs text-destructive">{branchError}</div>}
 				<div ref={sessionFindScopeRef} className="relative flex min-h-0 flex-1">
 				<Conversation className="h-full min-w-0 flex-1" initial="instant" contextRef={scrollContextRef}>
-					<SessionMessageNavigation />
+					<SessionMessageNavigation targetMessageId={treeView ? selectedMessageId : undefined} />
 					<TranscriptElementReporter onElement={setTranscriptElement} />
 					<ConversationContent className="min-h-full gap-0 p-0">
 						<div data-session-find-root="" className={`${COLUMN} flex flex-1 flex-col gap-4 pt-4`}>
@@ -1992,6 +2035,24 @@ export function Chat({
 									)}
 								</Fragment>
 							))}
+
+							{leafTarget && !busy && !compacting && messages.length > 0 && (
+								<div className="mt-2 flex justify-end">
+									<button
+										type="button"
+										data-testid="delete-chat-leaf"
+										disabled={deletingLeaf}
+										onClick={() => void deleteLeafTurn()}
+										title="删除最后一轮对话"
+										aria-label="删除最后一轮对话"
+										className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/90 px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+									>
+										{deletingLeaf ? <LoaderCircleIcon className="size-3 animate-spin" aria-hidden /> : <Trash2Icon className="size-3" aria-hidden />}
+										删除最后一轮
+									</button>
+								</div>
+							)}
+							{leafError && <div role="alert" data-testid="delete-chat-leaf-error" className="mt-1 text-right text-xs text-destructive">{leafError}</div>}
 
 							{/* THE placeholder, ACTION-gated (owner, optimistic round
 							    3, 2026-10-02): spinner + shimmered Thinking… from the

@@ -16,7 +16,7 @@ import type { ChatStore } from "../core/ports.ts";
 import type { ChatBranchKind, ChatRecord, ChatSettings, ChatSummary, ImageSnapshot, PlanTree, PracticeBranchSettings, TurnUsage } from "../core/contracts.ts";
 import { CURRENT_CHAT_VERSION } from "../core/contracts.ts";
 import type { LhMessage } from "../core/native-messages.ts";
-import { branchTitle } from "../core/branches.ts";
+import { branchPathMap, branchTitle } from "../core/branches.ts";
 import { activeProblemOf, danglingQuestionOf } from "../core/native-messages.ts";
 import { phaseAt3Lh } from "../core/phases.ts";
 import { newBranchContextMessage, newUserMessage } from "../core/native-messages.ts";
@@ -72,11 +72,14 @@ function createBranch(id: string, input: { kind: ChatBranchKind; sourceMessageId
 	const messages = (sourceIndex >= 0 ? parent.messages.slice(0, sourceIndex + 1) : parent.messages.slice())
 		.filter(message => !(message.role === "custom" && ["branch-context", "plan-block", "graph-context", "side-question", "side-question-told"].includes(message.customType)));
 	const rootChatId = parent.branch?.rootChatId ?? parent.id;
-	const siblings = listChats().filter((chat) => chat.branch?.parentChatId === parent.id).length;
+	const chats = listChats();
+	const siblings = chats.filter((chat) => chat.branch?.parentChatId === parent.id).length;
+	const parentPath = branchPathMap(chats).get(parent.id) ?? "";
+	const branchPath = parentPath ? `${parentPath}.${siblings + 1}` : String(siblings + 1);
 	const now = new Date().toISOString();
 	const record: ChatRecord = {
 		id: newChatId(),
-		title: branchTitle(siblings + 1, input.kind === "practice" ? "练习题" : input.question ?? "继续解释"),
+		title: branchTitle(branchPath, input.kind === "practice" ? "练习题" : input.question ?? "继续解释"),
 		createdAt: now,
 		updatedAt: now,
 		messages,

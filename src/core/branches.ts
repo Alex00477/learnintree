@@ -36,10 +36,63 @@ export function branchPrompt(branch: ChatBranch): string {
 	return lines.join("\n");
 }
 
-export function branchTitle(index: number, question: string): string {
+export function branchTitle(index: number | string, question: string): string {
 	const compact = question.replace(/\s+/g, " ").trim();
 	const suffix = compact.length > 56 ? `${compact.slice(0, 55).trimEnd()}…` : compact;
 	return `分支 ${index} · ${suffix || "继续解释"}`;
+}
+
+/** Minimal chat fields needed to derive a branch's hierarchical label. The
+ * numbering follows the conversation tree: siblings are ordered by branch
+ * creation time and a nested branch appends its own ordinal, e.g. 1.1. */
+export interface BranchPathChat {
+	id: string;
+	createdAt: string;
+	branch?: Pick<ChatBranch, "parentChatId" | "createdAt">;
+}
+
+export function branchPathMap(chats: readonly BranchPathChat[]): Map<string, string> {
+	const byId = new Map(chats.map(chat => [chat.id, chat]));
+	const children = new Map<string, BranchPathChat[]>();
+	for (const chat of chats) {
+		const parentId = chat.branch?.parentChatId;
+		if (!parentId) continue;
+		const list = children.get(parentId) ?? [];
+		list.push(chat);
+		children.set(parentId, list);
+	}
+	for (const list of children.values()) {
+		list.sort((a, b) => (a.branch?.createdAt ?? a.createdAt).localeCompare(b.branch?.createdAt ?? b.createdAt) || a.id.localeCompare(b.id));
+	}
+	const paths = new Map<string, string>();
+	const visiting = new Set<string>();
+	const visit = (chat: BranchPathChat): string => {
+		const cached = paths.get(chat.id);
+		if (cached !== undefined) return cached;
+		if (!chat.branch || visiting.has(chat.id)) return "";
+		visiting.add(chat.id);
+		const siblings = children.get(chat.branch.parentChatId) ?? [];
+		const index = siblings.findIndex(sibling => sibling.id === chat.id);
+		const parent = byId.get(chat.branch.parentChatId);
+		const parentPath = parent ? visit(parent) : "";
+		visiting.delete(chat.id);
+		if (index < 0) return "";
+		const path = parentPath ? `${parentPath}.${index + 1}` : String(index + 1);
+		paths.set(chat.id, path);
+		return path;
+	};
+	for (const chat of chats) if (chat.branch) visit(chat);
+	return paths;
+}
+
+/** Show the live hierarchical branch path in labels that store a default
+ * branch title. Custom (non-numbered) titles are left untouched. */
+export function branchDisplayTitle(title: string, branchPath: string | undefined): string {
+	const path = branchPath?.trim();
+	if (!path) return title;
+	const match = title.match(/^分支\s*[\d.]+\s*·\s*/);
+	if (!match) return title;
+	return `${branchTitle(path, title.slice(match[0].length))}`;
 }
 
 export function branchContextWasAdded(messages: readonly { role: string; customType?: string }[]): boolean {

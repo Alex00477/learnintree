@@ -16,7 +16,7 @@ import { Hint } from "@/components/ui/hint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { branchColorOf, buildSessionTree, flattenSessionTree, folderDeletionScope, fuzzyScore, placementOf, type FolderDeletionScope, type SessionTreeNode } from "@/src/core";
+import { branchColorOf, branchDisplayTitle, branchPathMap, buildSessionTree, flattenSessionTree, folderDeletionScope, fuzzyScore, placementOf, type FolderDeletionScope, type SessionTreeNode } from "@/src/core";
 import { useSourceDirectory } from "@/components/source-directory";
 import { NewFolderRow, SidebarFolderRow, SidebarFolderRule, SIDEBAR_COMPACT_ROW, sidebarNameFont, sidebarRail, sidebarRowBox, useOpenFolders, useSidebarDrop } from "@/components/sidebar-folders";
 import { useAppearance } from "@/components/settings/appearance";
@@ -435,6 +435,13 @@ function SessionsSidebar() {
 	const pathname = usePathname();
 	const router = useRouter();
 	const { open: openSettings } = useSettingsDialog();
+	// Switching sessions from the sidebar keeps the conversation tree open.
+	// The tree is a view of the current chat (?view=tree); dropping the query
+	// on navigation would silently close it.
+	const chatHref = useCallback((id: string) => {
+		const treeOpen = pathname?.startsWith("/chat/") && new URLSearchParams(window.location.search).get("view") === "tree";
+		return `/chat/${encodeURIComponent(id)}${treeOpen ? "?view=tree" : ""}`;
+	}, [pathname]);
 
 	/* New session (owner, 2026-09-13): NO POST — the button opens the
 	   sessionless draft view; the session is created only when the first
@@ -471,18 +478,26 @@ function SessionsSidebar() {
 		}
 		setFolderOpen(id, !openFolders.has(id));
 	}, [searching, query, openFolders, setFolderOpen]);
+	const displayChats = useMemo(() => {
+		if (!chats) return null;
+		const paths = branchPathMap(chats);
+		return chats.map((chat) => {
+			const title = branchDisplayTitle(chat.title, paths.get(chat.id));
+			return title === chat.title ? chat : { ...chat, title };
+		});
+	}, [chats]);
 	const branchChildren = useMemo(() => {
 		const map = new Map<string, ChatListItem[]>();
-		for (const chat of chats ?? []) {
+		for (const chat of displayChats ?? []) {
 			const parentId = chat.branch?.parentChatId;
 			if (!parentId) continue;
 			const siblings = map.get(parentId) ?? [];
 			siblings.push(chat);
 			map.set(parentId, siblings);
 		}
-		for (const siblings of map.values()) siblings.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+		for (const siblings of map.values()) siblings.sort((a, b) => (a.branch?.createdAt ?? a.createdAt).localeCompare(b.branch?.createdAt ?? b.createdAt) || a.id.localeCompare(b.id));
 		return map;
-	}, [chats]);
+	}, [displayChats]);
 	const [expandedBranches, setExpandedBranches] = useState<Set<string>>(() => new Set());
 	const branchMatches = useCallback((chat: ChatListItem): boolean => {
 		return (branchChildren.get(chat.id) ?? []).some((child) => {
@@ -492,16 +507,16 @@ function SessionsSidebar() {
 		});
 	}, [branchChildren, kindFilter, query, searching]);
 	const tree = useMemo(() => {
-		if (!chats) return null;
-		const known = new Set(chats.map(chat => chat.id));
-		const roots = chats.filter((chat) => !chat.branch || !known.has(chat.branch.parentChatId));
+		if (!displayChats) return null;
+		const known = new Set(displayChats.map(chat => chat.id));
+		const roots = displayChats.filter((chat) => !chat.branch || !known.has(chat.branch.parentChatId));
 		const include = (chat: ChatListItem) => {
 			const kindMatches = kindFilter === "all" || (chat.kind ?? "teach") === kindFilter || branchMatches(chat);
 			const textMatches = !searching || fuzzyScore(query.trim(), chat.title) !== null || branchMatches(chat);
 			return kindMatches && textMatches;
 		};
 		return buildSessionTree(roots.filter(include), organization, { query: "" });
-	}, [chats, organization, kindFilter, query, searching, branchMatches]);
+	}, [displayChats, organization, kindFilter, query, searching, branchMatches]);
 	const rows = useMemo(() => tree && flattenSessionTree(tree, isFolderOpen), [tree, isFolderOpen]);
 	const branchOpen = useCallback((id: string) => searching || expandedBranches.has(id), [searching, expandedBranches]);
 	const visibleBranchRows = useCallback((parentId: string): ChatListItem[] => {
@@ -808,7 +823,7 @@ function SessionsSidebar() {
 					className="flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent disabled:opacity-35"><ChevronRightIcon className={cn("size-3 transition-transform", expanded && "rotate-90")} /></button>
 				{renamingId === branch.id ? <RenameRow chat={branch} compact={compactSessionList} onCommit={(next) => void commitRename(branch.id, next)} onCancel={() => setRenamingId(null)} /> :
 					<SessionRow chat={branch} branchColor={color} compact={compactSessionList} active={pathname === `/chat/${branch.id}`} kbdSelected={kbdId === branch.id}
-						onOpen={() => { setKbdIndex(null); router.push(`/chat/${branch.id}`); }} onContextMenu={(event) => openContext(event, branch)} />}
+						onOpen={() => { setKbdIndex(null); router.push(chatHref(branch.id)); }} onContextMenu={(event) => openContext(event, branch)} />}
 			</div>
 			{expanded && renderBranchRows(branch.id)}
 		</div>;
@@ -839,7 +854,7 @@ function SessionsSidebar() {
 							kbdSelected={kbdId === c.id}
 							onOpen={() => {
 								setKbdIndex(null);
-								router.push(`/chat/${c.id}`);
+								router.push(chatHref(c.id));
 							}}
 							onContextMenu={(e) => openContext(e, c)}
 						/>
@@ -1006,7 +1021,7 @@ function SessionsSidebar() {
 									const target = shown![kbdIndex !== null && kbdIndex < n ? kbdIndex : 0];
 									if (!target) return;
 									e.preventDefault();
-									router.push(`/chat/${target.id}`);
+									router.push(chatHref(target.id));
 									setKbdIndex(null);
 									e.currentTarget.blur();
 								}

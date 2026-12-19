@@ -1,5 +1,5 @@
 import { isJobLive } from "../agent/subagents/aborts.ts";
-import { titleFromPrompt } from "../core/contracts.ts";
+import { titleFromPrompt, type ChatRecord } from "../core/contracts.ts";
 import { stores } from "./stores.ts";
 import { isTurnRunning } from "./turn-liveness.ts";
 import { clearTurnFailure } from "./turn-runs.ts";
@@ -76,6 +76,32 @@ function isLearnerTurn(message: { role: string; customType?: string }): boolean 
 	return message.role === "user" || (message.role === "custom" && message.customType === "practice-thinking");
 }
 
+function directBranchChildren(chatId: string): ChatRecord[] {
+	return stores.chatStore.listChats()
+		.map(summary => stores.chatStore.getChat(summary.id))
+		.filter((child): child is ChatRecord => !!child && child.branch?.parentChatId === chatId);
+}
+
+function hasDependentChild(children: readonly ChatRecord[], targetMessageIds: ReadonlySet<string>): boolean {
+	return children.some(child => !child.branch?.sourceMessageId || targetMessageIds.has(child.branch.sourceMessageId));
+}
+
+/** The learner message id of the deletable final turn, or null when the
+ * session ends in no learner turn or that turn still anchors a branch. The
+ * chat view uses this to expose the same leaf affordance as the tree. */
+export function leafDeleteTargetId(chatId: string): string | null {
+	const record = stores.chatStore.getChat(chatId);
+	if (!record) return null;
+	const parent = record.branch ? stores.chatStore.getChat(record.branch.parentChatId) : null;
+	const inheritedIds = new Set(parent?.messages.map(message => message.id) ?? []);
+	const targetIndex = record.messages.findLastIndex(message => isLearnerTurn(message) && !inheritedIds.has(message.id));
+	const target = targetIndex >= 0 ? record.messages[targetIndex] : undefined;
+	if (!target?.id) return null;
+	const targetMessageIds = new Set(record.messages.slice(targetIndex).map(message => message.id).filter(Boolean));
+	if (hasDependentChild(directBranchChildren(chatId), targetMessageIds)) return null;
+	return target.id;
+}
+
 /** Remove a terminal visual turn. A branch that contains only its opening
  * turn is removed as a record; all other leaves truncate the current record
  * before the learner message, preserving earlier context and descendants
@@ -97,10 +123,8 @@ export async function deleteLeafChatNode(chatId: string, messageId: string): Pro
 
 	const endIndex = record.messages.length - 1;
 	const targetMessageIds = new Set(record.messages.slice(targetIndex, endIndex + 1).map(message => message.id));
-	const directChildren = stores.chatStore.listChats()
-		.map(summary => stores.chatStore.getChat(summary.id))
-		.filter((child): child is NonNullable<typeof child> => !!child && child.branch?.parentChatId === chatId);
-	const dependentChild = directChildren.some(child => !child.branch?.sourceMessageId || targetMessageIds.has(child.branch.sourceMessageId));
+	const directChildren = directBranchChildren(chatId);
+	const dependentChild = hasDependentChild(directChildren, targetMessageIds);
 	if (dependentChild) {
 		return { ok: false, status: 409, code: "not_leaf", error: "这个结点还有分支，不能删除。", jobIds: [] };
 	}

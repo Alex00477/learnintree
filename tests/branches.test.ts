@@ -9,7 +9,7 @@ process.env.LH_DATA_DIR = root;
 process.env.LH_AUTH_FILE = path.join(root, "auth.json");
 fs.writeFileSync(process.env.LH_AUTH_FILE, "{}\n");
 const { chatStore } = await import("../src/store/chats.ts");
-const { branchColorOf, branchContextWasAdded, branchPrompt, branchTitle } = await import("../src/core/branches.ts");
+const { branchColorOf, branchContextWasAdded, branchDisplayTitle, branchPathMap, branchPrompt, branchTitle } = await import("../src/core/branches.ts");
 const { newUserMessage } = await import("../src/core/native-messages.ts");
 after(() => fs.rmSync(root, { recursive: true, force: true }));
 
@@ -54,5 +54,23 @@ describe("learning branches", () => {
 		assert.equal(branchColorOf({ ...branch, kind: "practice" }, false), "blue");
 		assert.equal(branchColorOf(branch, true), "green");
 		assert.equal(branchColorOf(branch, false), "black");
+	});
+
+	it("derives hierarchical branch paths and shows them in default branch labels", () => {
+		const chats = [
+			{ id: "root", createdAt: "1" },
+			{ id: "branch-1", createdAt: "2", branch: { parentChatId: "root", createdAt: "2" } },
+			{ id: "nested-1", createdAt: "3", branch: { parentChatId: "branch-1", createdAt: "3" } },
+			{ id: "nested-2", createdAt: "4", branch: { parentChatId: "branch-1", createdAt: "4" } },
+			{ id: "branch-2", createdAt: "5", branch: { parentChatId: "root", createdAt: "5" } },
+		];
+		const paths = branchPathMap(chats);
+		assert.equal(paths.get("branch-1"), "1");
+		assert.equal(paths.get("nested-1"), "1.1");
+		assert.equal(paths.get("nested-2"), "1.2");
+		assert.equal(paths.get("branch-2"), "2");
+		assert.equal(branchDisplayTitle("分支 1 · 继续解释", "1.1"), "分支 1.1 · 继续解释");
+		assert.equal(branchDisplayTitle("自定义名称", "1.1"), "自定义名称");
+		assert.equal(branchTitle("1.1", "继续解释"), "分支 1.1 · 继续解释");
 	});
 });

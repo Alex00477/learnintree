@@ -526,7 +526,7 @@ export async function handleChatInput(
 		const question = appends.find((message) => message.role === "user");
 		const titleText = question ? userFacingTextOf(question.content).join(" ").trim() : "";
 		if (titleText) {
-			const match = record.title.match(/^分支\s+(\d+)\s*·/);
+			const match = record.title.match(/^分支\s+([\d.]+)\s*·/);
 			if (match) stores.chatStore.renameChat(chatId, branchTitle(Number(match[1]), titleText));
 		}
 	}

@@ -31,7 +31,7 @@ export function scrollSessionTarget(target: Range | HTMLElement, scope: HTMLElem
  * frame-chained rAF proved cancellable mid-flight in dev (the owner's
  * every-link-lands-at-bottom report, 2026-10-13) — a synchronous tick that
  * retries until both elements exist has no cancellation window. */
-export function SessionMessageNavigation() {
+export function SessionMessageNavigation({ targetMessageId }: { targetMessageId?: string } = {}) {
 	const context = useStickToBottomContext();
 	// ABSORB IDENTITY CHURN (the 2026-10-13 heisenbug): use-stick-to-bottom
 	// re-creates stopScroll (and thus this context) while its initial scroll
@@ -42,7 +42,7 @@ export function SessionMessageNavigation() {
 	// logging shifting the timing).
 	const contextRef = useRef(context);
 	contextRef.current = context;
-	const lastJump = useRef<{ hash: string; target: HTMLElement } | null>(null);
+	const lastJump = useRef<{ key: string; target: HTMLElement } | null>(null);
 	const flash = useRef<{ target: HTMLElement; timer: number } | null>(null);
 	const clearFlash = useCallback(() => {
 		if (!flash.current) return;
@@ -52,23 +52,39 @@ export function SessionMessageNavigation() {
 	}, []);
 	/** Synchronous arrival: release the bottom-follow lock, scroll every
 	 * session container so the passage sits near the top, flash it. Returns
-	 * true when this hash is (now) jumped-to. */
-	const jump = useCallback((): boolean => {
+	 * true when this target is (now) jumped-to. */
+	const jumpTo = useCallback((messageId: string, key: string): boolean => {
 		const { scrollRef, stopScroll } = contextRef.current;
-		const hash = window.location.hash;
-		const messageId = messageIdFromHash(hash);
 		const main = scrollRef.current;
-		const target = messageId ? document.getElementById(messageAnchorId(messageId)) : null;
+		const target = document.getElementById(messageAnchorId(messageId));
 		if (!main || !target || !main.contains(target)) return false;
-		if (lastJump.current?.hash === hash && lastJump.current.target === target) return true;
+		if (lastJump.current?.key === key && lastJump.current.target === target) return true;
 		stopScroll();
 		scrollSessionTarget(target, main, { scrollRef, stopScroll });
 		clearFlash();
 		target.classList.add("lh-source-highlight");
 		flash.current = { target, timer: window.setTimeout(clearFlash, 2_000) };
-		lastJump.current = { hash, target };
+		lastJump.current = { key, target };
 		return true;
 	}, [clearFlash]);
+	const jump = useCallback((): boolean => {
+		const hash = window.location.hash;
+		const messageId = messageIdFromHash(hash);
+		return messageId ? jumpTo(messageId, hash) : false;
+	}, [jumpTo]);
+
+	// Conversation-tree selections travel as a turn query rather than a hash.
+	// Use the same retry/stopScroll path so a cross-branch jump lands on the
+	// selected turn instead of the transcript's sticky bottom.
+	useEffect(() => {
+		if (!targetMessageId) return;
+		let ticks = 0;
+		const id = window.setInterval(() => {
+			if (++ticks > 300) window.clearInterval(id);
+			else jumpTo(targetMessageId, `turn:${targetMessageId}`);
+		}, 64);
+		return () => window.clearInterval(id);
+	}, [targetMessageId, jumpTo]);
 
 	// Arrival on mount (a graph link opened this session, or a full load
 	// carried the hash): retry on a short interval until the scroller and the

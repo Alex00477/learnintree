@@ -9,7 +9,7 @@ process.env.LH_DATA_DIR = path.join(root, "data");
 process.env.LH_AUTH_FILE = path.join(root, "auth.json");
 fs.writeFileSync(process.env.LH_AUTH_FILE, "{}\n");
 const { stores } = await import("../src/server/stores.ts");
-const { deleteLeafChatNode } = await import("../src/server/chats.ts");
+const { deleteLeafChatNode, leafDeleteTargetId } = await import("../src/server/chats.ts");
 const { newUserMessage } = await import("../src/core/native-messages.ts");
 after(() => fs.rmSync(root, { recursive: true, force: true }));
 
@@ -59,5 +59,20 @@ describe("conversation-tree leaf deletion", () => {
 		assert.equal(result.ok, false);
 		if (!result.ok) assert.equal(result.code, "not_leaf");
 		assert.deepEqual(stores.chatStore.getChat(parent.id)?.messages.map(message => message.id), [source.id]);
+	});
+
+	it("reports the deletable final turn and leaves an empty branch without a target", async () => {
+		const parent = stores.chatStore.createChat("Target parent");
+		const source = newUserMessage("source turn");
+		const last = newUserMessage("last turn");
+		stores.chatStore.saveMessages(parent.id, [source, last]);
+		assert.equal(leafDeleteTargetId(parent.id), last.id);
+
+		const branch = stores.chatStore.createBranch(parent.id, { kind: "explanation", sourceMessageId: source.id, question: "opening" });
+		const opening = branch.messages.find(message => message.role === "user" && message.id !== source.id)!;
+		assert.equal(leafDeleteTargetId(branch.id), opening.id);
+
+		const empty = stores.chatStore.createBranch(parent.id, { kind: "explanation", sourceMessageId: source.id });
+		assert.equal(leafDeleteTargetId(empty.id), null, "inherited parent turns are not deletable from an empty branch");
 	});
 });

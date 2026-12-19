@@ -223,7 +223,7 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 	const nativeId = nativeSubscriptionId(spec.provider);
 	const registeredModel = spec.provider === "chatgpt" ? chatGPTModel(spec.id) : nativeId ? nativeSubscriptionModel(spec.provider, spec.id) : models.getModel(spec.provider, spec.id);
 	const custom = providerSource?.isCustom(spec.provider) ?? false;
-	const harness = spec.provider === "openai-codex" || spec.provider === "deepseek-harness";
+	const harness = spec.provider === "openai-codex" || spec.provider === "claude-desktop" || spec.provider === "deepseek-harness";
 	// Custom endpoint owners authorize image attempts independently of sparse
 	// discovery metadata. Never promote the registered/catalog capabilities.
 	const permitImages = (value: Model<Api>): Model<Api> => ({ ...value, input: ["text", "image"] });
