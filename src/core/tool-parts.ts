@@ -31,7 +31,7 @@ import { Value } from "typebox/value";
 import type { TSchema } from "typebox";
 import { quizDisplayInputSchema, askInputSchema, askOptionProblems, quizInputProblems, explainInputProblems, explainDisplayInputSchema, type AskToolInput, type QuizToolInput, type ExplainToolInput } from "./question-core.ts";
 import { healEncodedArguments } from "./argument-heal.ts";
-import { probeDoneInputSchema, type ProbeDoneInput } from "./contracts/probe.ts";
+import { probeDoneInputSchema, probeGroupInputSchema, type ProbeDoneInput, type ProbeGroupInput } from "./contracts/probe.ts";
 import { readPluginQuestionSnapshot, type PluginQuestionSnapshot } from "./plugin-questions.ts";
 
 /** View metadata, not model arguments, owns plugin question role/position. */
@@ -123,8 +123,15 @@ export function parseExplainInput(input: unknown): ExplainToolInput | undefined 
 
 /** One display-validity decision for dock authority and recovery. Does not
  * mutate the recorded input or invent missing authoring fields. */
-export function parseQuestionInput(tool: string, input: unknown): QuizToolInput | AskToolInput | ExplainToolInput | undefined {
+export function parseProbeGroupInput(input: unknown): ProbeGroupInput | undefined {
+	const cleaned = boundaryParse<ProbeGroupInput>(probeGroupInputSchema, healEncodedArguments(input, probeGroupInputSchema));
+	if (!cleaned || !Array.isArray(cleaned.questions) || cleaned.questions.length < 2 || cleaned.questions.length > 5) return undefined;
+	return cleaned.questions.every(question => typeof question === "string" && question.trim().length > 0) ? cleaned : undefined;
+}
+
+export function parseQuestionInput(tool: string, input: unknown): QuizToolInput | AskToolInput | ExplainToolInput | ProbeGroupInput | undefined {
 	switch (tool) {
+		case "probe_group": return parseProbeGroupInput(input);
 		case "quiz": case "probe": return parseQuizInput(input);
 		case "explain": case "recall": return parseExplainInput(input);
 		case "ask_user_question": return parseAskInput(input);

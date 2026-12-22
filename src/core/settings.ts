@@ -338,8 +338,16 @@ export interface DictationSettings {
 	language?: DictationLanguage;
 }
 
+export interface DiagramGuidanceSettings {
+	/** Default SVG; the previous Mermaid guidance remains a second option. */
+	style?: "svg" | "mermaid";
+	svgPrompt?: string;
+	mermaidPrompt?: string;
+}
+
 /** Agent settings — everything about the non-conversation machinery. */
 export interface AgentSettings {
+	diagramGuidance?: DiagramGuidanceSettings;
 	/** Maximum simultaneous background-worker model requests (default 8).
 	 *  Direct conversations bypass this limit. Positive safe integers only:
 	 *  no arbitrary ceiling, rounding, or clamping. */
@@ -706,6 +714,14 @@ function sanitizeBooleanMap(raw: unknown): Record<string, boolean> | undefined {
 
 function sanitizeAgent(raw: Record<string, unknown>): AgentSettings {
 	const out: AgentSettings = {};
+	if (raw.diagramGuidance && typeof raw.diagramGuidance === "object" && !Array.isArray(raw.diagramGuidance)) {
+		const value = raw.diagramGuidance as Record<string, unknown>;
+		out.diagramGuidance = {
+			...(value.style === "svg" || value.style === "mermaid" ? { style: value.style } : {}),
+			...(typeof value.svgPrompt === "string" && value.svgPrompt.length <= 100_000 ? { svgPrompt: value.svgPrompt } : {}),
+			...(typeof value.mermaidPrompt === "string" && value.mermaidPrompt.length <= 100_000 ? { mermaidPrompt: value.mermaidPrompt } : {}),
+		};
+	}
 	// Invalid disk values drop: absence resolves to 8, never a silent clamp.
 	if (typeof raw.workerRequestConcurrency === "number" && Number.isSafeInteger(raw.workerRequestConcurrency) && raw.workerRequestConcurrency > 0) {
 		out.workerRequestConcurrency = raw.workerRequestConcurrency;

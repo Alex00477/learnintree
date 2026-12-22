@@ -6,6 +6,8 @@ import type { PluginProblemSnapshot } from "./plugin-problems.ts";
 import type { AnswerRequest, ClientQuestion, QuestionData, QuizQuestionType } from "./question-core.ts";
 import { clonePluginQuestionJson } from "./plugin-questions.ts";
 import type { PluginSurfaceTarget } from "./plugin-ui.ts";
+import { parseProbeGroupAnswers, validateProbeGroupAnswers, type ProbeGroupAnswer } from "./probe-group.ts";
+export type { ProbeGroupAnswer, ProbeUnderstanding } from "./probe-group.ts";
 
 type Immutable<T> = T extends (...args: never[]) => unknown ? T : T extends object ? { readonly [K in keyof T]: Immutable<T[K]> } : T;
 type ImmutableJson = null | boolean | number | string | ImmutableJsonArray | ImmutableJsonObject;
@@ -41,6 +43,7 @@ export type PluginSubmission =
 	| { readonly type: "text"; readonly content: PluginSubmissionContent }
 	| { readonly type: "thinking"; readonly content: PluginSubmissionContent }
 	| { readonly type: "answer"; readonly answer: PluginBuiltinSubmissionAnswer; readonly thinking: PluginSubmissionContent; readonly readingThinking: PluginSubmissionContent }
+	| { readonly type: "probe-group-answer"; readonly answers: readonly ProbeGroupAnswer[] }
 	| { readonly type: "plugin-problem-submission"; readonly submission: ImmutableJson; readonly submissionImages: readonly Readonly<ImageContent>[]; readonly thinking: PluginSubmissionContent }
 	| { readonly type: "plugin-question-answer"; readonly answer: ImmutableJson; readonly answerImages: readonly Readonly<ImageContent>[]; readonly thinking: PluginSubmissionContent; readonly readingThinking: PluginSubmissionContent };
 
@@ -53,6 +56,7 @@ export type PluginSubmissionTarget = SubmissionTargetBase & (
 	| { readonly type: "text"; readonly channels: readonly ["content"] }
 	| { readonly type: "thinking"; readonly channels: readonly ["content"]; readonly problem: { readonly occurrence: PluginSubmissionOccurrence; readonly statement: string } }
 	| { readonly type: "answer"; readonly channels: readonly PluginSubmissionChannel[]; readonly question: Immutable<ClientQuestion & { occurrence: PluginSubmissionOccurrence; questionType?: QuizQuestionType }> }
+	| { readonly type: "probe-group-answer"; readonly channels: readonly ["answer"]; readonly question: Immutable<{ occurrence: PluginSubmissionOccurrence; questions: readonly string[] }> }
 	| { readonly type: "plugin-problem-submission"; readonly channels: readonly ["submission", "thinking"]; readonly problem: Immutable<Pick<PluginProblemSnapshot, "problemId" | "pluginId" | "typeId" | "contractVersion" | "label"> & { occurrence: PluginSubmissionOccurrence; statement: string }> }
 	| { readonly type: "plugin-question-answer"; readonly channels: readonly PluginSubmissionChannel[]; readonly question: Immutable<Pick<PluginQuestionSnapshot, "questionId" | "occurrence" | "pluginId" | "typeId" | "contractVersion" | "label" | "variant" | "showThinking">> }
 );
@@ -158,6 +162,15 @@ export function preparePluginSubmission(input: unknown, target: PluginSubmission
 	if (item.type === "plugin-problem-submission") {
 		keys(item, ["type", "submission", "submissionImages", "thinking"]);
 		return freeze({ type: "plugin-problem-submission", submission: item.submission as ImmutableJson, submissionImages: imageList(item.submissionImages), thinking: content(item.thinking) });
+	}
+	if (item.type === "probe-group-answer") {
+		keys(item, ["type", "answers"]);
+		const targetGroup = target as Extract<PluginSubmissionTarget, { type: "probe-group-answer" }>;
+		const answers = parseProbeGroupAnswers(item.answers);
+		if (!answers) throw new Error("Probe group answers must contain two to five valid ratings");
+		const problem = validateProbeGroupAnswers(targetGroup.question.questions, answers);
+		if (problem) throw new Error(problem);
+		return freeze({ type: "probe-group-answer", answers });
 	}
 	keys(item, item.type === "answer" ? ["type", "answer", "thinking", "readingThinking"] : ["type", "answer", "answerImages", "thinking", "readingThinking"]);
 	const thinking = content(item.thinking), readingThinking = content(item.readingThinking);

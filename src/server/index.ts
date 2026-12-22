@@ -63,3 +63,4 @@ export * from "./custom-provider.ts";
 export { customProviderGet, customProviderMutation } from "./custom-provider-http.ts";
 
 export { harnessConnectionStatus } from "./harness-connections.ts";
+export { getReplyAnnotations, getReplyAnnotationsForSessions, saveReplyAnnotation } from "../store/reply-annotations.ts";

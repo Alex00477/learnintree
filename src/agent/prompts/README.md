@@ -6,13 +6,15 @@ The runtime composes prompts for **prober**, **teacher** and **practice** agents
 
 | Agent | Segments, in order |
 |---|---|
-| Prober | [`system-prompt.md`](../system-prompt.md) → sorted `prober/` fragments → sorted `shared/` fragments |
+| Prober | shared system prompt → sorted prober fragments → shared guidance, excluding the teacher's graded question and confidence mechanics |
 | Teacher | `system-prompt.md` → sorted `teacher/` fragments → sorted `shared/` fragments |
 | Practice | sorted `practice/` fragments → the curated shared appendix below; **no teaching base** |
 
 Directory discovery accepts only filenames matching `^\d+-[\w.-]+\.md$` and sorts them lexicographically by filename. Keep numeric prefixes consistently padded when order matters. The teaching base supplies the agent's purpose/philosophy; voice, accuracy, mental-model, question, confidence, file and formatting guidance are separate shared fragments. The teacher's method and planning/teaching doctrine live in its own directory; probing doctrine lives in `prober/`.
 
-Practice has its own base and doctrine. Its shared appendix is explicitly allowlisted in the loader: `10-voice.md`, `15-accuracy.md`, `16-mental-model.md` and `40-formatting.md`, in sorted order. Other shared fragments do **not** automatically enter practice. Adding a new shared fragment includes it in prober/teacher composition, but not practice unless the allowlist changes.
+Practice has its own base and doctrine. Its shared appendix is explicitly allowlisted in the loader: `10-voice.md`, `15-accuracy.md`, `16-mental-model.md` and `40-formatting.md`, in sorted order. Other shared fragments do **not** automatically enter practice. New shared fragments enter each agent unless its allowlist or phase-specific exclusions filter them.
+
+The Prober omits the shared graded-question and confidence fragments because its open-group method uses self-rated understanding.
 
 ## Overrides and defaults
 
@@ -43,6 +45,6 @@ See [architecture](../../../docs/architecture.md#teaching-and-practice) for runt
 ## Editing fragments
 
 - Put agent-specific doctrine in that agent's directory. Use `shared/` only for guidance appropriate to every agent that composes it; check practice's explicit allowlist.
-- Match tool names and input fields to the actual schemas in `src/agent/tools.ts` and `src/agent/tools/`. Agents share history, not identical toolsets: prober `probe`/`recall` and teacher `quiz`/`explain` deliberately differ. Do not imply a tool is available merely because another phase uses it.
+- Match tool names and input fields to the actual schemas in `src/agent/tools.ts` and `src/agent/tools/`. Agents share history, not identical toolsets: the prober uses `probe_group` and the teacher uses `quiz` or `explain`; old `probe`/`recall` records remain readable. Do not imply a tool is available merely because another phase uses it.
 - Keep always-in-context text concise. Avoid duplicating the base, other fragments, tool schemas or runtime reference documentation.
 - Verify composition/override behavior against `tests/prompt-overrides.test.ts` and the agent-flow tests when changing loader behavior. Prompt assets must remain included in standalone packaging (`scripts/build-server.mjs`).

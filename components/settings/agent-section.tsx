@@ -61,6 +61,7 @@ import { Hint } from "@/components/ui/hint";
 import { Button } from "@/components/ui/button";
 import { PromptSegmentDialog, type PromptDeleteOutcome, type PromptSaveOutcome } from "./prompt-segment-dialog";
 import { PromptSegmentRow, promptSegmentName } from "./prompt-segment-row";
+import { SpeedDiagramPrompts } from "./speed-diagram-prompts";
 import type React from "react";
 import {
 	COMPACTION_THRESHOLD_FLOOR,
@@ -133,7 +134,7 @@ interface SegmentInfo {
 	shared: boolean;
 }
 
-type PromptView = Record<"teacher" | "prober" | "practice", SegmentInfo[]>;
+type PromptView = Record<"teacher" | "prober" | "practice", SegmentInfo[]> & { speed?: SegmentInfo[] };
 type PromptRow = SegmentInfo & { usageHint?: string };
 
 /** Compose: one tool toggled, the rest of the section carried verbatim.
@@ -197,9 +198,9 @@ export function composeWorkerRequestConcurrency(
 	return { ok: true, settings: next };
 }
 
-/** The quizzing mechanics (owner 2026-09-27): a segmented control, not a
- *  toggle — exactly one mechanic is ever active. `explain: true` arms
- *  free-recall (explain in, quiz out); anything else is multiple choice.
+/** The teaching question mechanics: a segmented control, not a toggle —
+ *  exactly one mechanic is active for teaching checks. `explain: true` arms
+ *  free-recall; anything else is multiple choice. Probing uses its own group.
  *  `quiz` itself is never written (mechanics-managed — see quizMechanics
  *  in agent/tools.ts). Pure — exported for tests. */
 export function composeQuizMechanics(agent: AgentSettings | undefined, mechanics: "choice" | "free"): AgentSettings {
@@ -270,20 +271,21 @@ export function sectionedSegments(view: PromptView): PromptSection[] {
 		{ id: "teacher", label: "讲解" },
 		{ id: "prober", label: "摸底" },
 		{ id: "practice", label: "练习" },
+		...(view.speed ? [{ id: "speed", label: "速学" } as const] : []),
 	] as const;
 	const shared = new Map<string, SegmentInfo>();
 	for (const { id } of agents) {
-		for (const segment of view[id]) {
+		for (const segment of view[id] ?? []) {
 			if (segment.shared && !shared.has(segment.path)) shared.set(segment.path, segment);
 		}
 	}
 	return [
-		...agents.map(({ id, label }) => ({ id, label, segments: view[id].filter((s) => !s.shared) })),
+		...agents.map(({ id, label }) => ({ id, label, segments: (view[id] ?? []).filter((s) => !s.shared) })),
 		{
 			id: "shared",
 			label: "Shared",
 			segments: [...shared.values()].map((segment) => {
-				const users = agents.filter(({ id }) => view[id].some((s) => s.path === segment.path)).map(({ label }) => label);
+				const users = agents.filter(({ id }) => view[id]?.some((s) => s.path === segment.path)).map(({ label }) => label);
 				const usage = users.length > 1 ? `${users.slice(0, -1).join(", ")} and ${users.at(-1)}` : users[0];
 				return { ...segment, usageHint: `Used by ${usage}` };
 			}),
@@ -505,7 +507,7 @@ export function AgentSection({
 				// Only the acknowledged version changes; don't clear/dim the list
 				// while its ordinary canonical refresh catches up.
 				const update = (segments: SegmentInfo[]) => segments.map(s => s.path === path ? { ...s, enabled: on } : s);
-				setPrompts(view => view && { teacher: update(view.teacher), prober: update(view.prober), practice: update(view.practice) });
+				setPrompts(view => view && { teacher: update(view.teacher), prober: update(view.prober), practice: update(view.practice), ...(view.speed ? { speed: update(view.speed) } : {}) });
 			} else setSwitchError(path);
 			switchingPrompt.current = false;
 			void readPrompts(saved);
@@ -763,16 +765,16 @@ export function AgentSection({
 			</SettingsGroup>
 
 			<SettingsGroup label="工具" testid="group-tools">
-				{/* The quizzing mechanic (owner 2026-09-27): segmented — exactly one
+				{/* The teaching question mechanic: segmented — exactly one
 				    of Multiple choice / Free recall is active; the choice swaps which
-				    quizzing tool BOTH agents carry (prober checks + teach checks).
+				    quizzing tool the teaching agent carries. Probing uses open groups.
 				    Persisted as agent.tools.explain; absent = Multiple choice. */}
 				{(() => {
 					const free = agent?.tools?.explain === true;
 					return (
 						<SettingsRow
 							label="提问练习"
-							hint="控制两位老师如何检查你对内容的理解"
+							hint="控制教师在教学中检查理解的题型；开始教学前的摸底使用开放式题组"
 							testid="quiz-mechanics-row"
 						>
 							<SettingsSegmentedControl label="提问方式" testidPrefix="quiz-mechanics"
@@ -929,6 +931,7 @@ export function AgentSection({
 
 			<SettingsGroup label="系统提示词" testid="group-prompts">
 				<p className="text-xs text-muted-foreground">使用开关在默认提示词和你保存的自定义版本之间切换。</p>
+				<SpeedDiagramPrompts agent={agent} onSectionChange={onSectionChange} />
 				{promptListStatus !== "ready" && <div className="flex items-center gap-2">
 					{promptListStatus === "failed" ? <p role="alert" className="text-xs text-error">无法加载提示词片段。</p> :
 						<p role="status" className="text-xs text-muted-foreground">{prompts ? "正在刷新提示词片段…" : "正在加载提示词片段…"}</p>}

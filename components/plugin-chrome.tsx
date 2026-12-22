@@ -27,6 +27,10 @@ export function placedPluginActions(plugins: readonly FrontendPlugin[], context:
 				if (context.surface === "session" && !placement.sessions?.includes(context.kind)) return [];
 				if (context.surface === "plugin-view" && (context.pluginId !== plugin.info.id || !placement.views?.includes(context.viewId))) return [];
 			}
+			if (placement.location === "session-context") {
+				if (context.surface !== "session-context") return [];
+				if (!placement.sessions.includes(context.kind)) return [];
+			}
 			const action = plugin.actions.find(item => item.id === placement.actionId);
 			return action ? [{ key: `${plugin.info.id}/${placement.id}`, pluginId: plugin.info.id, action, busy: plugin.actionBusy.includes(action.id) }] : [];
 		});
@@ -78,6 +82,22 @@ export function PluginSidebarActions({ children }: { children: ReactNode }) {
 		{children}
 		{actions.map(item => <ActionButton key={item.key} item={item} context={SIDEBAR_CONTEXT} className={SIDEBAR_BUTTON} />)}
 	</div>;
+}
+
+/** Plugin actions contributed to a native session row's right-click menu. */
+export function PluginSessionContextActions({
+	context,
+	onRun,
+}: {
+	context: Extract<PluginActionContext, { placement: "session-context"; surface: "session-context" }>;
+	onRun?: () => void;
+}) {
+	const { snapshot } = usePlugins();
+	const actions = placedPluginActions(snapshot.plugins, context);
+	return <>
+		{actions.map(item => <ActionButton key={item.key} item={item} context={context} menuItem onRun={onRun}
+			className="flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground transition-colors hover:bg-accent" />)}
+	</>;
 }
 
 /** Count whole buttons only; reserve the overflow trigger whenever any do not fit. */

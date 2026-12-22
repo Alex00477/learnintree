@@ -10,7 +10,7 @@ import { installModalDom } from "./modal-dom.ts";
 
 it("derives prompt titles from segment paths without a mapping", () => {
 	assert.equal(promptSegmentName("practice/10-doctrine.md"), "Doctrine");
-	assert.equal(promptSegmentName("shared/20-question-tools.md"), "问题 tools");
+	assert.equal(promptSegmentName("shared/20-question-tools.md"), "Question tools");
 	assert.equal(promptSegmentName("system-prompt.md"), "System prompt");
 });
 
@@ -109,7 +109,7 @@ it("edits one segment with recoverable Settings writes and refreshes without Pro
 	}
 	try {
 		await act(async () => root.render(<InteractionLayersProvider><SettingsDialogProvider><Entry /></SettingsDialogProvider></InteractionLayersProvider>));
-		await click(document.body, "展开 设置");
+		await click(document.body, "Open Settings");
 		assert.match(row().textContent ?? "", /^Doctrine.*正在使用： 默认版本/);
 		assert.equal(button(row(), "查看默认版本").dataset.variant, "ghost");
 		assert.ok(row().querySelector<HTMLButtonElement>('[role="switch"]')?.disabled);
@@ -128,7 +128,7 @@ it("edits one segment with recoverable Settings writes and refreshes without Pro
 		assert.ok(button(dialog()!, "保存并启用").disabled);
 		await edit(revisedText);
 		await click(dialog()!, "关闭");
-		assert.match(dialog()!.textContent ?? "", /Discard unsaved changes\?/);
+		assert.match(dialog()!.textContent ?? "", /放弃未保存的更改？/);
 		await click(dialog()!, "继续编辑");
 		assert.equal(field().value, revisedText);
 		await click(dialog()!, "关闭");
@@ -174,7 +174,7 @@ it("edits one segment with recoverable Settings writes and refreshes without Pro
 		const count = agentWrites.length;
 		failActivation = true; // The old redundant post-delete PUT would've failed here.
 		await click(dialog()!, "删除自定义版本");
-		assert.match(dialog()!.querySelector('[role="alert"]')!.textContent ?? "", /设置 is still saving/);
+		assert.match(dialog()!.querySelector('[role="alert"]')!.textContent ?? "", /Settings is still saving/);
 		assert.equal(overrideText, revisedText, "a pending full-record ACK prevents dispatch");
 		assert.equal(button(dialog()!, "关闭").disabled, false);
 		await click(dialog()!, "关闭");

@@ -23,6 +23,52 @@ import { newBranchContextMessage, newUserMessage } from "../core/native-messages
 import { branchPrompt } from "../core/branches.ts";
 import { removeLeftoverTemps, writeFileAtomicSync } from "./atomic-write.ts";
 
+type BranchPathCache = { directory: string; paths: Map<string, string> };
+export type BranchPathRecord = { id: string; createdAt: string; branch?: ChatRecord["branch"] };
+const branchPathGlobal = globalThis as typeof globalThis & { __lhBranchPathCache?: BranchPathCache };
+
+function cacheBranchPaths(chats: readonly Pick<ChatSummary, "id" | "createdAt" | "branch">[]): void {
+	branchPathGlobal.__lhBranchPathCache = { directory: PATHS.chats, paths: branchPathMap(chats) };
+}
+
+function invalidateBranchPaths(): void {
+	delete branchPathGlobal.__lhBranchPathCache;
+}
+
+/** Reuse branch numbering computed by the session-list read. Navigation only
+ * needs one branch's path; rereading and projecting every transcript here
+ * made each cross-branch page transition pay for every saved session. */
+export function branchPathForChat(id: string): string | undefined {
+	let cached = branchPathGlobal.__lhBranchPathCache;
+	if (!cached || cached.directory !== PATHS.chats) {
+		cacheBranchPaths(listBranchPathRecords());
+		cached = branchPathGlobal.__lhBranchPathCache;
+	}
+	return cached?.paths.get(id);
+}
+
+/** Read only the branch metadata needed by navigation and the tree route.
+ * This avoids running phase/question projections for every other session. */
+export function listBranchPathRecords(): BranchPathRecord[] {
+	try {
+		fs.mkdirSync(PATHS.chats, { recursive: true });
+		const records = fs.readdirSync(PATHS.chats)
+			.filter(file => file.endsWith(".json"))
+			.flatMap(file => {
+				try {
+					const parsed = JSON.parse(fs.readFileSync(path.join(PATHS.chats, file), "utf8")) as Partial<ChatRecord>;
+					return typeof parsed.id === "string" && typeof parsed.createdAt === "string"
+						? [{ id: parsed.id, createdAt: parsed.createdAt, ...(parsed.branch ? { branch: parsed.branch } : {}) }]
+						: [];
+				} catch { return []; }
+			});
+		cacheBranchPaths(records);
+		return records;
+	} catch {
+		return [];
+	}
+}
+
 function chatFile(id: string): string {
 	if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(`Invalid chat id: ${id}`);
 	return path.join(/* turbopackIgnore: true */ PATHS.chats, `${id}.json`);
@@ -41,7 +87,7 @@ function newChatId(): string {
 	return `chat_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 8)}`;
 }
 
-function createChat(title: string, kind?: "practice"): ChatRecord {
+function createChat(title: string, kind?: "practice" | "speed"): ChatRecord {
 	const now = new Date().toISOString();
 	const record: ChatRecord = {
 		id: newChatId(),
@@ -49,9 +95,8 @@ function createChat(title: string, kind?: "practice"): ChatRecord {
 		createdAt: now,
 		updatedAt: now,
 		messages: [],
-		// Practice sessions carry the marker; teach stays ABSENT (absence
-		// reads as teach — pre-practice records never migrate).
-		...(kind === "practice" ? { kind: "practice" as const } : {}),
+		// Non-default modes carry a marker; absent still reads as teach.
+		...(kind ? { kind } : {}),
 	};
 	fs.mkdirSync(PATHS.chats, { recursive: true });
 	writeChat(record);
@@ -83,7 +128,7 @@ function createBranch(id: string, input: { kind: ChatBranchKind; sourceMessageId
 		createdAt: now,
 		updatedAt: now,
 		messages,
-		...(input.kind === "practice" ? { kind: "practice" as const } : {}),
+		...(input.kind === "practice" ? { kind: "practice" as const } : parent.kind === "speed" ? { kind: "speed" as const } : {}),
 		settings: parent.settings ? { ...parent.settings, model: parent.settings.model ? { ...parent.settings.model } : undefined } : undefined,
 		imageSnapshots: parent.imageSnapshots ? { ...parent.imageSnapshots } : undefined,
 		branch: {
@@ -107,6 +152,7 @@ function createBranch(id: string, input: { kind: ChatBranchKind; sourceMessageId
  *  lazy migration means existing files only get stamped on their next write.
  *  A future-version guard lives on the read side (getChat). */
 function writeChat(record: ChatRecord): void {
+	invalidateBranchPaths();
 	writeFileAtomicSync(chatFile(record.id), JSON.stringify({ ...record, version: CURRENT_CHAT_VERSION }, null, "\t"), { allowInPlaceFallback: true });
 }
 
@@ -135,7 +181,7 @@ function getChat(id: string): ChatRecord | null {
 function listChats(): ChatSummary[] {
 	try {
 		fs.mkdirSync(PATHS.chats, { recursive: true });
-		return fs
+		const summaries = fs
 			.readdirSync(/* turbopackIgnore: true */ PATHS.chats)
 			.filter((f) => f.endsWith(".json"))
 			.map((f) => getChat(f.slice(0, -5)))
@@ -175,6 +221,8 @@ function listChats(): ChatSummary[] {
 			})
 			.filter((s) => s !== null)
 			.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+		cacheBranchPaths(summaries);
+		return summaries;
 	} catch {
 		return [];
 	}
@@ -272,6 +320,7 @@ function renameChat(id: string, title: string): ChatRecord {
  *  choreography (core/graph-deletion.ts), not the store's. */
 function deleteChat(id: string): boolean {
 	try {
+		invalidateBranchPaths();
 		fs.unlinkSync(chatFile(id));
 		removeLeftoverTemps(chatFile(id));
 		emit("chats-changed", {}); // only a real removal — the present-entry law

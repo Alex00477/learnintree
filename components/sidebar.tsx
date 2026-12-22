@@ -6,12 +6,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { MenuShell } from "@/components/menu-shell";
 import { DeleteFolderDialog, DeleteSessionDialog, folderDeleteCopy, type DeleteDialogCopy } from "@/components/delete-session-dialog";
 import type { ThemeMode } from "@/src/core";
-import { ChevronRightIcon, DumbbellIcon, FolderPlusIcon, GitBranchIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
+import { ChevronRightIcon, DumbbellIcon, FolderPlusIcon, GaugeIcon, GitBranchIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
 import { ActivitySection } from "@/components/activity-dock";
 import { LhMark } from "@/components/lh-mark";
 import { BrailleSpinner } from "@/components/braille-spinner";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
-import { SettingsDialogProvider, useSettingsDialog } from "@/components/settings/settings-dialog.tsx";
+import { SettingsDialogProvider } from "@/components/settings/settings-dialog-provider.tsx";
+import { useSettingsDialog } from "@/components/settings/settings-context";
 import { Hint } from "@/components/ui/hint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +28,7 @@ import type { ChatListItem } from "@/src/core";
 import { kbdEventForAction } from "@/src/core";
 import { notifySettingsSaved } from "@/components/settings-signal";
 import { PluginWidgets } from "@/components/plugins";
-import { PluginSidebarActions } from "@/components/plugin-chrome";
+import { PluginSessionContextActions, PluginSidebarActions } from "@/components/plugin-chrome";
 import { HostContentRootContext, HostRouteLifetimeProvider } from "@/components/host-content-root";
 import { isInteractionScopeEligible } from "@/components/plugin-input-focus";
 import { InteractionLayersProvider, useInteractionLayers, useOptionalInteractionLayers } from "@/components/interaction-layers";
@@ -353,6 +354,7 @@ export function SessionRow({
 			{(chat.kind ?? "teach") === "practice" && (
 				<DumbbellIcon className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="练习会话" />
 			)}
+			{chat.kind === "speed" && <GaugeIcon className="size-3.5 shrink-0 text-primary/80" aria-label="速学会话" />}
 		</button>
 	);
 }
@@ -414,7 +416,7 @@ export function RenameRow({ chat, onCommit, onCancel, depth = 0, compact = false
 /** The three-way kind filter (practice sessions, owner 2026-10-04):
  *  Teaching / All / Practice — a client-side filter over the same
  *  snapshot, persisted in localStorage, defaulting to All. */
-export type SessionKindFilter = "teach" | "all" | "practice";
+export type SessionKindFilter = "teach" | "all" | "practice" | "speed";
 const KIND_FILTER_KEY = "lh:session-kind-filter";
 
 function SessionsSidebar() {
@@ -426,7 +428,7 @@ function SessionsSidebar() {
 	const [kindFilter, setKindFilter] = useState<SessionKindFilter>("all");
 	useEffect(() => {
 		const stored = window.localStorage.getItem(KIND_FILTER_KEY);
-		if (stored === "teach" || stored === "all" || stored === "practice") setKindFilter(stored);
+		if (stored === "teach" || stored === "all" || stored === "practice" || stored === "speed") setKindFilter(stored);
 	}, []);
 	const setFilter = useCallback((f: SessionKindFilter) => {
 		setKindFilter(f);
@@ -501,7 +503,7 @@ function SessionsSidebar() {
 	const [expandedBranches, setExpandedBranches] = useState<Set<string>>(() => new Set());
 	const branchMatches = useCallback((chat: ChatListItem): boolean => {
 		return (branchChildren.get(chat.id) ?? []).some((child) => {
-			const kindMatches = kindFilter === "all" || (kindFilter === "practice" ? child.branch?.kind === "practice" || branchMatches(child) : child.branch?.kind !== "practice" || branchMatches(child));
+			const kindMatches = kindFilter === "all" || (child.kind ?? "teach") === kindFilter || branchMatches(child);
 			const textMatches = !searching || fuzzyScore(query.trim(), child.title) !== null || branchMatches(child);
 			return kindMatches && textMatches;
 		});
@@ -522,7 +524,7 @@ function SessionsSidebar() {
 	const visibleBranchRows = useCallback((parentId: string): ChatListItem[] => {
 		const result: ChatListItem[] = [];
 		for (const child of branchChildren.get(parentId) ?? []) {
-			const kindMatches = kindFilter === "all" || (kindFilter === "practice" ? child.branch?.kind === "practice" || branchMatches(child) : child.branch?.kind !== "practice" || branchMatches(child));
+			const kindMatches = kindFilter === "all" || (child.kind ?? "teach") === kindFilter || branchMatches(child);
 			const textMatches = !searching || fuzzyScore(query.trim(), child.title) !== null || branchMatches(child);
 			if (!kindMatches || !textMatches) continue;
 			result.push(child);
@@ -808,7 +810,7 @@ function SessionsSidebar() {
 	};
 
 	const renderBranchRows = (parentId: string): React.ReactNode => (branchChildren.get(parentId) ?? []).map((branch) => {
-		const kindMatches = kindFilter === "all" || (kindFilter === "practice" ? branch.branch?.kind === "practice" || branchMatches(branch) : branch.branch?.kind !== "practice" || branchMatches(branch));
+		const kindMatches = kindFilter === "all" || (branch.kind ?? "teach") === kindFilter || branchMatches(branch);
 		const textMatches = !searching || fuzzyScore(query.trim(), branch.title) !== null || branchMatches(branch);
 		if (!kindMatches || !textMatches) return null;
 		const children = branchChildren.get(branch.id) ?? [];
@@ -900,6 +902,7 @@ function SessionsSidebar() {
 			</div>
 		);
 	});
+	const contextChat = ctxChatId === null ? undefined : chats?.find(chat => chat.id === ctxChatId);
 
 	return (
 		<aside
@@ -969,6 +972,17 @@ function SessionsSidebar() {
 						<DumbbellIcon className="size-3 shrink-0" />
 						<span className="min-w-0 truncate">练习</span>
 						<span className="sr-only">新建练习会话</span>
+					</button>
+					<button
+						type="button"
+						data-testid="new-session-speed"
+						title="速学"
+						onClick={() => router.push("/chat/new?mode=speed")}
+						className="flex min-w-0 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+					>
+						<GaugeIcon className="size-3 shrink-0" />
+						<span className="min-w-0 truncate">速学</span>
+						<span className="sr-only">新建速学会话</span>
 					</button>
 				</PluginSidebarActions>
 
@@ -1057,7 +1071,7 @@ function SessionsSidebar() {
 				    Persisted client-side. */}
 				<div data-testid="session-kind-filter-band" className="pb-2">
 				<div className="mx-3 flex items-center gap-0.5 rounded-md border border-border/60 bg-background p-0.5" data-testid="session-kind-filter">
-					{(["teach", "practice", "all"] as const).map((f) => (
+					{(["teach", "practice", "speed", "all"] as const).map((f) => (
 						<button
 							key={f}
 							type="button"
@@ -1070,7 +1084,7 @@ function SessionsSidebar() {
 									: "text-muted-foreground hover:text-foreground",
 							)}
 						>
-							{f === "teach" ? "学习" : f === "all" ? "全部" : "练习"}
+							{f === "teach" ? "学习" : f === "all" ? "全部" : f === "speed" ? "速学" : "练习"}
 						</button>
 					))}
 				</div>
@@ -1174,6 +1188,10 @@ function SessionsSidebar() {
 							}}
 							className="flex items-center rounded-lg px-2.5 py-1.5 text-left text-foreground transition-colors hover:bg-accent"
 						>导出为 Markdown…</button>
+						{contextChat && <PluginSessionContextActions
+							context={{ placement: "session-context", surface: "session-context", sessionId: contextChat.id, kind: contextChat.kind === "practice" ? "practice" : "teaching" }}
+							onRun={() => setCtxChatId(null)}
+						/>}
 						<button
 							type="button"
 							data-testid="ctx-delete"

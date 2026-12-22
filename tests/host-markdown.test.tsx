@@ -83,7 +83,7 @@ it("SSRs the real host message pipeline with prose, math, code, callouts, tables
 	const block = doc.querySelector("[data-streamdown='code-block-body']")!;
 	assert.ok(block.textContent?.includes("const answer = 42;")); assert.match(block.innerHTML, /counter-reset:line 3/);
 	assert.equal(doc.querySelector("img, link[rel='preload'][as='image']"), null);
-	assert.ok(doc.body.textContent?.includes("[图片 blocked: Alt text]"));
+	assert.ok(doc.body.textContent?.includes("[Image blocked: Alt text]"));
 	assert.ok(!html.includes("https://example.invalid/image.png"));
 	const link = doc.querySelector("a")!; assert.equal(link.getAttribute("href"), "https://example.invalid/page");
 	assert.equal(link.getAttribute("target"), "_blank"); assert.equal(link.getAttribute("rel"), "noopener noreferrer");
@@ -127,8 +127,8 @@ it("blocks remote, same-origin and relative Markdown images before mounting any 
 		for (const url of ["https://example.invalid/one.png", "http://localhost/image.png", "/image.png", "./image.png", "//example.invalid/image.png"]) {
 			await f.render(<HostMarkdown text={`![Markdown](${url})\n\n<img src="${url}" alt="Dimensioned" width="80" height="60">`} />);
 			assert.equal(document.querySelector("img, link[rel='preload'][as='image']"), null, url);
-			assert.ok(document.body.textContent?.includes("[图片 blocked: Markdown]"), url);
-			assert.ok(document.body.textContent?.includes("[图片 blocked: Dimensioned]"), url);
+			assert.ok(document.body.textContent?.includes("[Image blocked: Markdown]"), url);
+			assert.ok(document.body.textContent?.includes("[Image blocked: Dimensioned]"), url);
 			assert.equal(document.querySelector("[data-streamdown='image-fallback']"), null);
 			noControls(document);
 		}

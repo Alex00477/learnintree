@@ -23,6 +23,7 @@ import {
 	failedResponseAtEnd,
 	measuredContextTokens,
 	newAnswerResult,
+	newProbeGroupAnswerResult,
 	newNextMessage,
 	newProblemDismissedMarker,
 	newThinkingMessage,
@@ -890,12 +891,13 @@ export class SessionModel {
 				this.pluginProblemAvailability?.problemId !== active.problemId || this.pluginProblemAvailability.status !== "available") return refused();
 		}
 		if (input.type === "thinking" && activeProblemOf(this.base)?.pluginProblem) return refused();
-		const subject = input.type === "answer" ? pendingQuestionOf(this.nativeHistory()) : null;
+		const subject = input.type === "answer" || input.type === "probe-group-answer" ? pendingQuestionOf(this.nativeHistory()) : null;
+		if (input.type === "probe-group-answer" && subject?.tool !== "probe_group") return refused();
 		// A render-scoped answer must not move to another occurrence sharing
 		// its id. This identity is local only; the server's wire is unchanged.
-		if (input.type === "answer" && questionKey !== undefined &&
+		if ((input.type === "answer" || input.type === "probe-group-answer") && questionKey !== undefined &&
 			(subject?.key !== questionKey || subject.toolCallId !== input.toolCallId)) return refused();
-		const expectedKey = questionKey ?? (input.type === "answer" && subject?.toolCallId === input.toolCallId ? subject.key : undefined);
+		const expectedKey = questionKey ?? ((input.type === "answer" || input.type === "probe-group-answer") && subject?.toolCallId === input.toolCallId ? subject.key : undefined);
 		const imageBearing = input.type === "text" || input.type === "thinking" ? !!input.images?.length
 			: input.type === "answer" ? Object.values(input.answer.images ?? {}).some(images => images?.length)
 				: (input.type === "plugin-question-answer" || input.type === "plugin-problem-submission") && Object.values(input.images ?? {}).some(images => images?.length);
@@ -909,7 +911,7 @@ export class SessionModel {
 			(input.type === "plugin-problem-submission" && activeProblemOf(this.base)?.pluginProblem?.requiresProcessing) ? controller : null;
 		this.setError(null);
 		this.setStatus("submitted");
-		if (recovering && input.type === "answer") {
+		if (recovering && (input.type === "answer" || input.type === "probe-group-answer")) {
 			try {
 				const record = await this.readRecord({ signal: controller.signal, allowInFlight: true, isCurrent: () => this.consumeAbort === controller });
 				if (this.consumeAbort !== controller || !record) return refused();
@@ -953,6 +955,10 @@ export class SessionModel {
 		} else if (input.type === "answer") {
 			const tool = pendingCallTool(this.nativeHistory(), input.toolCallId) ?? "quiz";
 			const result = { ...newAnswerResult(input.toolCallId, tool, input.answer), id: localId() };
+			optimistic.push(result);
+			this.unconfirmedAnswers.set(result.id, expectedKey ?? input.toolCallId);
+		} else if (input.type === "probe-group-answer") {
+			const result = { ...newProbeGroupAnswerResult(input.toolCallId, { kind: "probe_group", answers: input.answers, answeredAt: new Date().toISOString() }), id: localId() };
 			optimistic.push(result);
 			this.unconfirmedAnswers.set(result.id, expectedKey ?? input.toolCallId);
 		}
@@ -1039,7 +1045,7 @@ export class SessionModel {
 			// existing setup recovery. A newer send/reattach ALWAYS owns errors
 			// and status instead, even if that request has since been stopped.
 			// Ordinary text and answer teardown behavior stays unchanged.
-			if (input.type === "answer") {
+			if (input.type === "answer" || input.type === "probe-group-answer") {
 				const ids = new Set(optimistic.map(m => m.id));
 				this.mutate(() => {
 					this.tail = this.tail.filter(m => !ids.has(m.id));

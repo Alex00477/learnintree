@@ -234,6 +234,17 @@ export class PluginFrontendManager {
 		if (!response.ok) throw new Error((body as { error?: string }).error ?? `Request failed (${response.status})`);
 		return body;
 	}
+	/** Call one operation exposed by an active plugin backend from app-owned UI. */
+	async callBackend<T>(pluginId: string, operation: string, input?: unknown): Promise<T> {
+		const life = this.lives.get(pluginId);
+		if (!life || !this.current(life)) throw new Error(`Plugin ${pluginId} is not active`);
+		const body = await this.json(`/api/plugins/${encodeURIComponent(pluginId)}/call`, {
+			method: "POST", headers: { "content-type": "application/json" },
+			body: JSON.stringify({ operation, ...(input === undefined ? {} : { input }) }), signal: life.controller.signal,
+		}) as { result: T };
+		if (!this.current(life)) throw new Error(`Plugin ${pluginId} is no longer active`);
+		return body.result;
+	}
 	private fenceCommunity() {
 		this.communityOffEpoch++;
 		this.requestGeneration++;
@@ -385,7 +396,10 @@ export class PluginFrontendManager {
 				if (!this.current(life)) return () => {};
 				if (!placement || typeof placement.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(placement.id)) throw new Error("Plugin placement id must be a route-safe string");
 				if (!life.actions.has(placement.actionId)) throw new Error("Plugin placement must reference a registered action");
-				if (!["top-bar", "sidebar"].includes(placement.location)) throw new Error("Unknown plugin action placement");
+				if (!["top-bar", "sidebar", "session-context"].includes(placement.location)) throw new Error("Unknown plugin action placement");
+				if (placement.location === "session-context") {
+					if (!Array.isArray(placement.sessions) || !placement.sessions.length || placement.sessions.some(kind => kind !== "teaching" && kind !== "practice")) throw new Error("Invalid plugin session context targets");
+				}
 				if (placement.location === "top-bar") {
 					if (placement.sessions !== undefined && (!Array.isArray(placement.sessions) || placement.sessions.some(kind => kind !== "teaching" && kind !== "practice"))) throw new Error("Invalid plugin top-bar session targets");
 					if (placement.views !== undefined && (!Array.isArray(placement.views) || placement.views.some(id => typeof id !== "string" || !id))) throw new Error("Invalid plugin top-bar view targets");

@@ -35,6 +35,7 @@ import { toLlmMessages, nativeInputCause, PRACTICE_PROBLEM_TOOL } from "../core/
 import type { ChatGPTRequestCycle } from "./chatgpt-request-cycle.ts";
 import { usageWasAdmitted } from "./subscription-request-cycle.ts";
 import { PluginQuestionLedger, type NativePluginQuestionContribution } from "./plugin-question-tools.ts";
+import { resolveDiagramGuidance } from "../core/diagram-guidance.ts";
 
 /**
  * The two teaching-side agents (docs/archive/probe-teach-split.md): the PROBER and
@@ -68,7 +69,7 @@ export type AgentKind = "prober" | "teacher" | "practice";
  * New builtin names must join this catalog; actual turn tools are reserved too. */
 export const CONVERSATION_TOOL_NAMES = Object.freeze([
 	...QUESTION_TOOLS, ...TOGGLEABLE_TOOLS, "probe_done", "read", "ls", "find", "grep",
-	"plan_init", "problem", "conclude", sendToUserTool.name,
+	"plan_init", "plan_step", "problem", "conclude", sendToUserTool.name,
 ] as const);
 
 // P2 (2026-09-19): segment discovery + override resolution live in ONE
@@ -101,6 +102,14 @@ export function composeInstructions(kind: AgentKind, switches?: Record<string, b
 		.join("\n\n---\n\n");
 }
 
+/** Keep the same planning/method/source support, with speed-specific pacing
+ * replacing the question-led teaching doctrine. */
+export function composeSpeedInstructions(switches?: Record<string, boolean>): string {
+	return effectivePromptSegments("speed", switches ?? {})
+		.map(segment => segment.enabled ? segment.overrideText! : segment.sourceText)
+		.map(text => text.trim()).filter(Boolean).join("\n\n---\n\n");
+}
+
 // The switch-free source composition, cached per kind (module-load once).
 // With promptSwitches provided, baseAgentOptions composes FRESH per turn —
 // an override file written while its switch is ON must flip the next
@@ -122,6 +131,10 @@ export interface AgentBuildOptions {
 	engine?: PiEngine;
 	/** Add the teacher planning doctrine to a practice-branch agent. */
 	practiceBranchPlan?: boolean;
+	/** Speed keeps probing and planning but omits prediction/check authoring. */
+	speedMode?: boolean;
+	/** User-selectable and editable teaching-diagram guidance. */
+	diagramGuidance?: import("../core/settings.ts").DiagramGuidanceSettings;
 	callPurpose?: { background: boolean };
 	requestCycle?: ChatGPTRequestCycle;
 	/** The initial transcript, as pi messages (the record IS agent state). */
@@ -328,15 +341,18 @@ function baseAgentOptions(kind: AgentKind, opts: AgentBuildOptions, tools: Agent
 	const stopper = makeQuestionStopper(kind);
 	const narrationGuard = narrationGuardApplies(kind, engine.model, opts.tools !== undefined);
 	const narrationHooks = narrationGuard ? makeNarrationGuard() : undefined;
-	const composedPrompt = opts.promptSwitches
-		? composeInstructions(kind, opts.promptSwitches)
-		: composedInstructions[kind]!;
+	const composedPrompt = kind === "teacher" && opts.speedMode
+		? composeSpeedInstructions(opts.promptSwitches)
+		: opts.promptSwitches
+			? composeInstructions(kind, opts.promptSwitches)
+			: composedInstructions[kind]!;
 	const branchPlanningPrompt = opts.practiceBranchPlan
 		? effectivePromptSegments("teacher", opts.promptSwitches ?? {}).filter(segment => segment.path === "teacher/10-planning.md").map(segment => (segment.enabled ? segment.overrideText! : segment.sourceText).trim()).filter(Boolean).join("\n\n---\n\n")
 		: "";
 	const builtinPrompt = [
 		narrationGuard ? `${composedPrompt}\n\n---\n\n${SEND_TO_USER_DELIVERY_RULE}` : composedPrompt,
 		...(branchPlanningPrompt ? [branchPlanningPrompt, "On this practice branch, planning is available: if the learner requests a learning plan, follow the planning method above, write it with plan_init, present the approach, then wait for approval before teaching. Otherwise continue the requested practice flow."] : []),
+		...(kind === "teacher" && opts.speedMode ? [resolveDiagramGuidance(opts.diagramGuidance)] : []),
 	].join("\n\n---\n\n");
 	// Bind native read and preserve the kind/model-aware Claude output gate
 	// before resolving additive plugins. Explicit registries remain caller-owned.
@@ -351,7 +367,7 @@ function baseAgentOptions(kind: AgentKind, opts: AgentBuildOptions, tools: Agent
 	const contributions = opts.tools === undefined && opts.chatId && opts.pluginContributions
 		? opts.pluginContributions({ chatId: opts.chatId, agent: kind }, [...CONVERSATION_TOOL_NAMES, ...builtinTools.map(tool => tool.name)])
 		: undefined;
-	const questionLedger = contributions?.questionTypes?.length && opts.chatId
+	const questionLedger = !(kind === "teacher" && opts.speedMode) && contributions?.questionTypes?.length && opts.chatId
 		? new PluginQuestionLedger(contributions.questionTypes, opts.chatId, nodeExists) : undefined;
 	const problemTools = kind === "practice" && practice && opts.chatId
 		? pluginProblemTools(contributions?.problemTypes ?? [], opts.chatId, practice.gate) : [];
@@ -451,10 +467,10 @@ function baseAgentOptions(kind: AgentKind, opts: AgentBuildOptions, tools: Agent
 }
 
 /**
- * The PROBER (agent A): the quizzing tool (quiz, or explain under free
- * recall — no nodeId either way) + ask + probe_done, lean on
- * probing doctrine. Its whole job is bracketing the learner's edge and
- * concluding with the assessment (probe_done) — which also queues the
+ * The PROBER (agent A): open-text goal clarification + grouped understanding
+ * ratings + probe_done, lean on probing doctrine. Its whole job is modeling
+ * the learner's understanding and concluding with the assessment
+ * (probe_done) — which also queues the
  * handoff wake (see tools/probe.ts) and is the transcript seam the
  * handler keys teacher construction on.
  */
@@ -475,8 +491,11 @@ export function createTeacherAgent(
 	ctx?: TeacherToolContext,
 	opts: AgentBuildOptions = {},
 ) {
-	const tools = opts.tools ?? (ctx ? createTeacherTools(ctx, opts.toolToggles) : bareQuestionTools());
-	return baseAgentOptions("teacher", opts, Object.values(tools), ctx
+	const tools = opts.tools ?? (ctx ? createTeacherTools(ctx, opts.toolToggles, opts.speedMode) : bareQuestionTools());
+	const availableTools = opts.speedMode
+		? Object.fromEntries(Object.entries(tools).filter(([name]) => name !== "quiz" && name !== "explain"))
+		: tools;
+	return baseAgentOptions("teacher", opts, Object.values(availableTools), ctx
 		? nodeId => ctx.chatStore.getChat(ctx.chatId)?.tree?.nodes.some(node => node.id === nodeId) ?? false
 		: undefined);
 }

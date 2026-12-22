@@ -47,6 +47,7 @@ import {
 	THINKING_LABEL,
 } from "./contracts/chat.ts";
 import { compactAnswerForModel, type QuestionAnswerData } from "./question-core.ts";
+import type { ProbeGroupAnswerData } from "./contracts/probe.ts";
 import { activeCompactionOf, keptIndexFor } from "./compaction.ts";
 import { parseQuestionInput } from "./tool-parts.ts";
 import { expandCitationsForModel } from "./citations.ts";
@@ -281,6 +282,21 @@ export function newAnswerResult(
 		// 0.87.1 narrowed ToolResultMessage.details to JsonRepresentation —
 		// our payloads are JSON-safe answer structures, so the cast is honest.
 		details: answer as ToolResultMessage["details"],
+		isError: false,
+		timestamp: Date.now(),
+	};
+}
+
+/** The grouped probe response stays structured in the model context and the
+ *  learner-facing transcript record. */
+export function newProbeGroupAnswerResult(toolCallId: string, answer: ProbeGroupAnswerData): LhMessage & ToolResultMessage {
+	return {
+		id: newMessageId(),
+		role: "toolResult",
+		toolCallId,
+		toolName: "probe_group",
+		content: nativeAnswerContent(JSON.stringify({ kind: answer.kind, answers: answer.answers })),
+		details: answer as unknown as ToolResultMessage["details"],
 		isError: false,
 		timestamp: Date.now(),
 	};

@@ -153,6 +153,19 @@ export function parseAgentSettingsBody(body: unknown): SettingsBodyResult<AgentS
 	const raw = asRecord(body);
 	if (!raw) return { ok: false, error: "Invalid JSON body" };
 	const settings: AgentSettings = {};
+	if (raw.diagramGuidance !== undefined) {
+		const value = asRecord(raw.diagramGuidance);
+		if (!value) return { ok: false, error: "diagramGuidance must be an object" };
+		if (value.style !== undefined && value.style !== "svg" && value.style !== "mermaid") return { ok: false, error: "diagramGuidance.style must be svg or mermaid" };
+		for (const key of ["svgPrompt", "mermaidPrompt"] as const) {
+			if (value[key] !== undefined && (typeof value[key] !== "string" || value[key].length > 100_000)) return { ok: false, error: "diagramGuidance." + key + " must be text under 100000 characters" };
+		}
+		settings.diagramGuidance = {
+			...(value.style !== undefined ? { style: value.style } : {}),
+			...(typeof value.svgPrompt === "string" ? { svgPrompt: value.svgPrompt } : {}),
+			...(typeof value.mermaidPrompt === "string" ? { mermaidPrompt: value.mermaidPrompt } : {}),
+		};
+	}
 	if (raw.workerRequestConcurrency !== undefined) {
 		if (typeof raw.workerRequestConcurrency !== "number" || !Number.isSafeInteger(raw.workerRequestConcurrency) || raw.workerRequestConcurrency <= 0) {
 			return { ok: false, error: "workerRequestConcurrency must be a positive, safely representable whole number" };

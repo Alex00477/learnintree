@@ -33,6 +33,7 @@ The SDK is **type-only**. Call the contexts supplied by LearnHarness, not runtim
 - [phases](phases.md)
 - [plugin-agents](plugin-agents.md)
 - [plugin-problems](plugin-problems.md)
+- [probe-group](probe-group.md)
 - [plugin-questions](plugin-questions.md)
 - [plugin-shortcuts](plugin-shortcuts.md)
 - [plugin-submissions](plugin-submissions.md)

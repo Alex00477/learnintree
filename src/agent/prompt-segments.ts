@@ -15,10 +15,10 @@
  *
  * SEGMENTS: the SHARED base (src/agent/system-prompt.md), then every
  * numeric-prefix *.md fragment in the agent's own directory (sorted by
- * filename), then the shared/ fragments directory (composed by BOTH
- * agents as a trailing appendix — the 2026-09-27 reorder). The segment
- * list adapts to the code: an override keyed to a segment the source no
- * longer ships stops composing automatically.
+ * filename), then its selected shared/ fragments as a trailing appendix.
+ * The teacher gets the question/confidence mechanics; the prober excludes
+ * them and uses grouped understanding ratings. An override for an excluded
+ * segment stops composing for that agent.
  *
  * OVERRIDES: override files mirror the source layout under
  * config.PROMPTS_OVERRIDE_DIR — "system-prompt.md" at the root,
@@ -41,6 +41,10 @@ const PROMPTS_DIR = path.join(PATHS.root, "src", "agent", "prompts");
  *  every agent. The question/confidence/file mechanics stay out
  *  (practice has no such tools). */
 const PRACTICE_SHARED_FRAGMENTS = ["10-voice.md", "15-accuracy.md", "16-mental-model.md", "40-formatting.md"];
+const SPEED_SHARED_FRAGMENTS = ["10-voice.md", "15-accuracy.md", "30-learner-files.md"];
+/** Probing uses open understanding groups, not the teacher's graded quiz
+ *  tools or correctness-confidence slider. */
+const PROBER_EXCLUDED_SHARED_FRAGMENTS = ["20-question-tools.md", "25-confidence.md"];
 
 /** Absolute path for an override file (unchecked — validate first). */
 function overrideFileFor(segmentPath: string): string {
@@ -61,9 +65,8 @@ export function readPromptOverride(segmentPath: string): string | null {
 
 /** List the SOURCE segments for one agent, in composition order — the
  *  shared base, then the agent's own fragments sorted by filename, then
- *  the shared/ fragments (the 2026-09-27 reorder: the agent's job and
- *  method lead; the shared tool/file/format mechanics are an appendix).
- *  The exact order composeInstructions composes them in. */
+ *  the shared fragments that apply to that agent. The exact order
+ *  composeInstructions composes them in. */
 export function listSourceSegments(agent: PromptAgent): Array<{ path: string; shared: boolean; file: string }> {
 	// PRACTICE (owner, 2026-10-04): its own directory plus a CURATED
 	// shared appendix — the teaching base and the question/confidence/
@@ -83,11 +86,13 @@ export function listSourceSegments(agent: PromptAgent): Array<{ path: string; sh
 	}
 	const sharedDir = path.join(PROMPTS_DIR, "shared");
 	if (fs.existsSync(sharedDir)) {
-		// The practice allowlist (owner, 2026-10-04 late): formatting only.
-		const allow = agent === "practice" ? PRACTICE_SHARED_FRAGMENTS : null;
+		// Practice has a curated allowlist. Probing has its own grouped
+		// understanding questions and does not receive graded question or
+		// correctness-confidence mechanics.
+		const allow = agent === "practice" ? PRACTICE_SHARED_FRAGMENTS : agent === "speed" ? SPEED_SHARED_FRAGMENTS : null;
 		const sharedFragments = fs
 			.readdirSync(sharedDir)
-			.filter((f) => FRAGMENT_RE.test(f) && (allow === null || allow.includes(f)))
+			.filter((f) => FRAGMENT_RE.test(f) && (allow === null || allow.includes(f)) && (agent !== "prober" || !PROBER_EXCLUDED_SHARED_FRAGMENTS.includes(f)))
 			.sort();
 		for (const f of sharedFragments) {
 			segments.push({ path: `shared/${f}`, shared: true, file: path.join(sharedDir, f) });
@@ -127,7 +132,7 @@ export function effectivePromptSegments(
 /** Every known segment path across both agents (route validation). */
 export function allSegmentPaths(): string[] {
 	const paths = new Set<string>();
-	for (const agent of ["prober", "teacher", "practice"] as const) {
+	for (const agent of ["prober", "teacher", "practice", "speed"] as const) {
 		for (const segment of listSourceSegments(agent)) paths.add(segment.path);
 	}
 	return [...paths].sort();

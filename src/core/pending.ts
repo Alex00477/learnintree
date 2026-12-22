@@ -53,6 +53,7 @@ export interface PendingQuestion extends PendingToolCall {
 export const QUESTION_TOOLS = [
 	"quiz",
 	"probe",
+	"probe_group",
 	"ask_user_question",
 	"explain",
 	"recall",
@@ -169,6 +170,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
 	visual: "Making a visual…",
 	pdf: "Reading a PDF…",
 	plan_init: "Drawing up the plan…",
+	plan_step: "Moving to the next plan step…",
 	probe_done: "Concluding the assessment…",
 };
 

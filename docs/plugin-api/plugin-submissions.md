@@ -178,6 +178,9 @@ export type PluginSubmission = {
     readonly thinking: PluginSubmissionContent;
     readonly readingThinking: PluginSubmissionContent;
 } | {
+    readonly type: "probe-group-answer";
+    readonly answers: readonly ProbeGroupAnswer[];
+} | {
     readonly type: "plugin-problem-submission";
     readonly submission: ImmutableJson;
     readonly submissionImages: readonly Readonly<ImageContent>[];
@@ -191,15 +194,16 @@ export type PluginSubmission = {
 };
 ```
 
-**Related types:** [ImmutableJson](plugin-submissions.md#immutablejson), [PluginBuiltinSubmissionAnswer](plugin-submissions.md#pluginbuiltinsubmissionanswer), [PluginSubmissionContent](plugin-submissions.md#pluginsubmissioncontent).
+**Related types:** [ImmutableJson](plugin-submissions.md#immutablejson), [PluginBuiltinSubmissionAnswer](plugin-submissions.md#pluginbuiltinsubmissionanswer), [PluginSubmissionContent](plugin-submissions.md#pluginsubmissioncontent), [ProbeGroupAnswer](probe-group.md#probegroupanswer).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
-- [type](#pluginsubmission-type) — 5 signatures/variants
+- [type](#pluginsubmission-type) — 6 signatures/variants
 - [content](#pluginsubmission-content) — 2 signatures/variants
 - [answer](#pluginsubmission-answer) — 2 signatures/variants
 - [thinking](#pluginsubmission-thinking) — 3 signatures/variants
 - [readingThinking](#pluginsubmission-readingthinking) — 2 signatures/variants
+- [answers](#pluginsubmission-answers)
 - [submission](#pluginsubmission-submission)
 - [submissionImages](#pluginsubmission-submissionimages)
 - [answerImages](#pluginsubmission-answerimages)
@@ -216,6 +220,10 @@ readonly type: "thinking";
 
 ```ts
 readonly type: "answer";
+```
+
+```ts
+readonly type: "probe-group-answer";
 ```
 
 ```ts
@@ -268,6 +276,12 @@ readonly readingThinking: PluginSubmissionContent;
 
 ```ts
 readonly readingThinking: PluginSubmissionContent;
+```
+
+### PluginSubmission answers
+
+```ts
+readonly answers: readonly ProbeGroupAnswer[];
 ```
 
 ### PluginSubmission submission
@@ -508,6 +522,15 @@ export type PluginSubmissionTarget = SubmissionTargetBase & ({
         questionType?: QuizQuestionType;
     }>;
 } | {
+    readonly type: "probe-group-answer";
+    readonly channels: readonly [
+        "answer"
+    ];
+    readonly question: Immutable<{
+        occurrence: PluginSubmissionOccurrence;
+        questions: readonly string[];
+    }>;
+} | {
     readonly type: "plugin-problem-submission";
     readonly channels: readonly [
         "submission",
@@ -528,12 +551,12 @@ export type PluginSubmissionTarget = SubmissionTargetBase & ({
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
-- [type](#pluginsubmissiontarget-type) — 5 signatures/variants
-- [channels](#pluginsubmissiontarget-channels) — 5 signatures/variants
+- [type](#pluginsubmissiontarget-type) — 6 signatures/variants
+- [channels](#pluginsubmissiontarget-channels) — 6 signatures/variants
 - [problem](#pluginsubmissiontarget-problem) — 2 signatures/variants
 - [problem.occurrence](#pluginsubmissiontarget-problemoccurrence)
 - [problem.statement](#pluginsubmissiontarget-problemstatement)
-- [question](#pluginsubmissiontarget-question) — 2 signatures/variants
+- [question](#pluginsubmissiontarget-question) — 3 signatures/variants
 
 ### PluginSubmissionTarget type
 
@@ -547,6 +570,10 @@ readonly type: "thinking";
 
 ```ts
 readonly type: "answer";
+```
+
+```ts
+readonly type: "probe-group-answer";
 ```
 
 ```ts
@@ -573,6 +600,12 @@ readonly channels: readonly [
 
 ```ts
 readonly channels: readonly PluginSubmissionChannel[];
+```
+
+```ts
+readonly channels: readonly [
+    "answer"
+];
 ```
 
 ```ts
@@ -620,6 +653,13 @@ readonly statement: string;
 readonly question: Immutable<ClientQuestion & {
     occurrence: PluginSubmissionOccurrence;
     questionType?: QuizQuestionType;
+}>;
+```
+
+```ts
+readonly question: Immutable<{
+    occurrence: PluginSubmissionOccurrence;
+    questions: readonly string[];
 }>;
 ```
 

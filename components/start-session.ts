@@ -2,7 +2,7 @@ import { clearOpeningPrompt, OPENING_PROMPT_FAILURE, stashOpeningPrompt } from "
 
 interface SessionCreation {
 	title: string;
-	kind?: "practice";
+	kind?: "practice" | "speed";
 }
 
 /** Per source-composer instance. Retain a successful creation if storage

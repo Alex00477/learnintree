@@ -47,7 +47,7 @@ describe("settings defaults and validation", () => {
 		});
 		assert.ok(parsed);
 		assert.deepEqual(parsed.general, {});
-		assert.deepEqual(parsed.agent?.models, {});
+		assert.equal(parsed.agent?.models, undefined);
 		assert.equal(parsed.agent?.workerRequestConcurrency, undefined);
 		assert.equal(parsed.appearance?.theme, undefined);
 		assert.equal(parsed.appearance?.proseFontSize, 24);

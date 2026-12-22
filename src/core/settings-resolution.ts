@@ -82,6 +82,7 @@ export interface EffectiveSettings {
 	general: Required<GeneralSettings>;
 	dictation: Required<DictationSettings>;
 	agent: {
+		diagramGuidance?: AgentSettings["diagramGuidance"];
 		workerRequestConcurrency: number;
 		models: Record<BackgroundModelRole, EffectiveModelSpec | undefined>;
 		/** Delta map as stored — consumers resolve absent key → enabled. */
@@ -198,6 +199,7 @@ export function resolveSettings(record: UserSettings | null): EffectiveSettings 
 			models,
 			tools: agent.tools ?? {},
 			prompts: agent.prompts ?? {},
+			...(agent.diagramGuidance ? { diagramGuidance: agent.diagramGuidance } : {}),
 			search: agent.search ?? {},
 		},
 		models: {

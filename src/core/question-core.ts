@@ -528,6 +528,7 @@ export interface QuestionFormDraft {
 
 export interface QuestionDraft {
 	form?: QuestionFormDraft;
+	probeGroup?: import("./contracts/probe.ts").ProbeGroupDraftAnswer[];
 	readingThinking?: string;
 }
 

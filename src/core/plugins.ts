@@ -199,6 +199,7 @@ export type PluginPageActionContext =
 	| { surface: "app"; pathname: string };
 export type PluginActionContext =
 	| ({ placement: "top-bar" } & Exclude<PluginPageActionContext, { surface: "app" }>)
+	| { placement: "session-context"; surface: "session-context"; sessionId: string; kind: "teaching" | "practice" }
 	| ({ placement: "keyboard" } & PluginPageActionContext)
 	| { placement: "sidebar"; surface: "sidebar" };
 export interface PluginAction {
@@ -217,6 +218,7 @@ export interface PluginAction {
 /** Registration alone never creates chrome. Each placement is explicit. */
 export type PluginActionPlacement =
 	| { id: string; actionId: string; location: "sidebar" }
+	| { id: string; actionId: string; location: "session-context"; sessions: ("teaching" | "practice")[] }
 	| { id: string; actionId: string; location: "top-bar"; sessions?: ("teaching" | "practice")[]; views?: string[] };
 export type PluginSettingsRegistration = PluginView["mount"] | import("./plugin-ui.ts").PluginSettingsSchema;
 export interface PluginCodeBlockProps {

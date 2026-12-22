@@ -14,6 +14,20 @@
  */
 
 import { Type, type Static } from "typebox";
+export {
+	PROBE_UNDERSTANDING_STOPS,
+	parseProbeGroupAnswerData,
+	parseProbeGroupAnswers,
+	probeGroupAnswerSchema,
+	probeGroupAnswersSchema,
+	probeGroupInputSchema,
+	validateProbeGroupAnswers,
+	type ProbeGroupAnswer,
+	type ProbeGroupAnswerData,
+	type ProbeGroupDraftAnswer,
+	type ProbeGroupInput,
+	type ProbeUnderstanding,
+} from "../probe-group.ts";
 
 /** One dependency strand the planned lesson will rest on. */
 export interface ProbeStrand {

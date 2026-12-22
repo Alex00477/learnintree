@@ -59,7 +59,34 @@ const planInitInput = Type.Object({
 	}),
 });
 
-export function planTools(ctx: PlanToolContext): Record<string, AgentTool<any>> {
+const planStepInput = Type.Object({
+	nodeId: Type.String({ minLength: 1, description: "The exact id of the plan node you are starting to teach." }),
+});
+
+/** A non-question position marker for speed mode. The transcript fold uses it
+ * to move the phase and current-node display without asking for an answer. */
+export function planStepTool(ctx: PlanToolContext): Record<string, AgentTool<any>> {
+	return {
+		plan_step: {
+			name: "plan_step",
+			label: "plan_step",
+			description: "Record the live plan node that you are beginning to explain. Call it with the exact id from the current plan before teaching that node.",
+			parameters: planStepInput,
+			execute: serverExecute("plan_step", planStepInput, async ({ nodeId }) => {
+				const record = ctx.chatStore.getChat(ctx.chatId);
+				if (!record) return { ok: false, error: "Chat not found: " + ctx.chatId };
+				if (!record.tree?.nodes.some(node => node.id === nodeId)) return { ok: false, error: "Unknown plan node id: " + nodeId };
+				return { text: JSON.stringify({ ok: true, nodeId }), details: { ok: true, nodeId } };
+			}),
+		},
+	};
+}
+
+export function planTools(ctx: PlanToolContext, speedMode = false): Record<string, AgentTool<any>> {
+	const nodeIdsReminder = speedMode ? "Use these exact plan ids with plan_step before teaching each node." : PLAN_NODE_IDS_REMINDER;
+	const parameters = speedMode ? Type.Object({
+		mermaid: Type.String({ minLength: 1, description: "A Mermaid dependency graph: permanent lowercase node ids, short single-line titles, and prerequisite --> dependent edges. Use the plan_step nodeId field to reference these ids." }),
+	}) : planInitInput;
 	return {
 		plan_init: {
 			name: "plan_init",
@@ -68,10 +95,15 @@ export function planTools(ctx: PlanToolContext): Record<string, AgentTool<any>> 
 				"Write or REWRITE this session's plan map — the dependency graph the learner follows live in the plan window. " +
 				"Call once right after the probe concludes, to present the map; re-call whenever the map is wrong (the new block replaces the old tree). " +
 				"A mermaid graph block (any direction): one node per line (`slug[Short Title]` — slugs are permanent lowercase ids: a-z, 0-9, hyphens/underscores), " +
-				"`-->` edges meaning 'from must be understood before to' (chains fine). 5–15 nodes: a map, not a syllabus — one reasoning step per node, compress. " +
-				"Every check you fire names the node it assesses via `nodeId`; where the lesson stands derives from those tags.",
-			parameters: planInitInput,
-			execute: serverExecute("plan_init", planInitInput, async ({ mermaid }) => {
+				"`-->` edges meaning 'from must be understood before to' (chains fine). " +
+				(speedMode
+					? "Use balanced, coherent nodes that group related reasoning moves and cover important prerequisites without fragmenting every fact. "
+					: "5–15 nodes: a map, not a syllabus — one reasoning step per node, compress. ") +
+				(speedMode
+					? "Use exact node ids with plan_step to show where teaching is."
+					: "Every check you fire names the node it assesses via nodeId; where the lesson stands derives from those tags."),
+			parameters,
+			execute: serverExecute("plan_init", parameters, async ({ mermaid }) => {
 				const { chatId, chatStore } = ctx;
 				const record = chatStore.getChat(chatId);
 				if (!record) return { ok: false, error: `Chat not found: ${chatId}` };
@@ -96,7 +128,7 @@ export function planTools(ctx: PlanToolContext): Record<string, AgentTool<any>> 
 						text: JSON.stringify({
 							ok: true,
 							nodeIds: next.nodes.map((n) => n.id),
-							reminder: PLAN_NODE_IDS_REMINDER,
+							reminder: nodeIdsReminder,
 						}),
 						details: { ok: true, tree: next },
 					};

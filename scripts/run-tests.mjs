@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 const requestedFiles = process.argv.slice(2);
 const testFiles = requestedFiles.length ? requestedFiles : ["tests/*.test.ts", "tests/*.test.tsx"];
 const child = spawn(process.execPath, [
-  "--import", "tsx", "--test", ...testFiles,
+  "--import", "./scripts/register-test-assets.mjs", "--import", "tsx", "--test", ...testFiles,
 ], {
   stdio: "inherit",
   env: { ...process.env, NODE_ENV: "test" },

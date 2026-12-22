@@ -1,0 +1,12 @@
+{
+  "apiVersion": 1,
+  "id": "adaptive-review",
+  "name": "智能复习",
+  "version": "0.1.0",
+  "minAppVersion": "0.4.1",
+  "description": "从会话分支树中持续抽取跨内容知识单元，智能安排复习，并生成可跨树综合的考试。",
+  "author": "LearnHarness",
+  "main": "main.js",
+  "backend": "backend.cjs",
+  "styles": "styles.css"
+}

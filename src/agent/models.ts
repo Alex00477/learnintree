@@ -23,6 +23,7 @@ import { chatGPTStream } from "./chatgpt-stream.ts";
 import type { ChatGPTDispatchLifecycle } from "./chatgpt-request-cycle.ts";
 import { createClaudeCodeProvider } from "./claude-code/provider.ts";
 import { streamClaudeCode } from "./claude-code/stream.ts";
+import { withGeminiThoughtSignatureFallback } from "./anthropic-tool-history.ts";
 import { nativeSubscriptionId, nativeSubscriptionModel } from "./subscription-bridge.ts";
 import { nativeSubscriptionStream } from "./subscription-stream.ts";
 
@@ -250,8 +251,12 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 			// Read the slot preference for every operation, not just engine creation.
 			// Unset adds NOTHING: native defaults/env and explicit caller options survive.
 			const retention = cacheRetention?.();
+			const fetcher = spec.provider === "claude-desktop" && requestModel.api === "anthropic-messages"
+				? withGeminiThoughtSignatureFallback(options?.fetch ?? globalThis.fetch)
+				: options?.fetch;
 			const requestOptions = {
 				...options,
+				...(fetcher ? { fetch: fetcher } : {}),
 				...(retention !== undefined ? { cacheRetention: retention } : {}),
 				reasoning: level === "off" ? undefined : level,
 			};

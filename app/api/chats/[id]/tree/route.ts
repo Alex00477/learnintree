@@ -1,4 +1,4 @@
-import { getChat, listChats } from "@/src/server";
+import { getChat, getReplyAnnotationsForSessions, listBranchPathRecords } from "@/src/server";
 import { userFacingTextOf, type ChatBranch, type LhMessage } from "@/src/core";
 
 export interface TreeMessage {
@@ -33,7 +33,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 	const current = getChat(id);
 	if (!current) return Response.json({ error: "未找到这段对话。" }, { status: 404 });
 	const rootId = current.branch?.rootChatId ?? current.id;
-	const related = listChats().filter(chat => chat.id === rootId || chat.branch?.rootChatId === rootId);
+	const related = listBranchPathRecords().filter(chat => chat.id === rootId || chat.branch?.rootChatId === rootId);
 	const sessions: ChatTreeSession[] = related.flatMap(chat => {
 		const record = getChat(chat.id);
 		return record ? [{
@@ -57,5 +57,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 		}] : [];
 	});
 	sessions.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-	return Response.json({ rootId, sessions });
+	return Response.json({ rootId, sessions, annotations: getReplyAnnotationsForSessions(sessions.map(session => session.id)) });
 }

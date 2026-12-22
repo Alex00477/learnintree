@@ -48,6 +48,7 @@ coercion, trimming or truthiness filtering.
 
 | Target | Additional data |
 | --- | --- |
+| `probe-group-answer` | `question:{occurrence,questions}`, `channels:["answer"]`; one indexed understanding rating and optional note per question |
 | `text` | `channels:["content"]` |
 | `thinking` | `problem:{occurrence,statement}`, `channels:["content"]` |
 | `answer` | Learner-facing `ClientQuestion` plus `occurrence`, optional `questionType`, actual displayed options/stable values; applicable answer/thinking/reading channels |

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Chat } from "@/components/chat";
-import { branchDisplayTitle, branchPathMap, slotsConfigured } from "@/src/core";
-import { compactionInFlight, getChat, isTurnRunning, listChats, readSettingsRecord, turnFailure } from "@/src/server";
+import { branchDisplayTitle, slotsConfigured } from "@/src/core";
+import { branchPathForChat, compactionInFlight, getChat, isTurnRunning, readSettingsRecord, turnFailure } from "@/src/server";
 
 export const dynamic = "force-dynamic";
 
@@ -10,16 +10,16 @@ export default async function ChatPage({
 	searchParams,
 }: {
 	params: Promise<{ id: string }>;
-	searchParams: Promise<{ prompt?: string; view?: string; turn?: string }>;
+	searchParams: Promise<{ prompt?: string; view?: string; turn?: string; panel?: string; draft?: string }>;
 }) {
-	const [{ id }, { prompt, view, turn }] = await Promise.all([params, searchParams]);
+	const [{ id }, { prompt, view, turn, panel, draft }] = await Promise.all([params, searchParams]);
 	const chat = getChat(id);
 	if (!chat) notFound();
 	// The persistent setup CTA's seed (BYOK, owner 2026-09-22): slotsConfigured
 	// over the settings record, server-read — the same gate home/new read. The
 	// server's 503 stays the truth; this only decides whether the pill rides.
 	const record = readSettingsRecord();
-	const branchPath = chat.branch ? branchPathMap(listChats()).get(chat.id) : undefined;
+	const branchPath = chat.branch ? branchPathForChat(chat.id) : undefined;
 	return (
 		<Chat
 			key={chat.id}
@@ -34,6 +34,8 @@ export default async function ChatPage({
 			initialConfigured={slotsConfigured(record?.models)}
 			initialPrompt={prompt}
 			treeView={view === "tree"}
+			treeOnly={view === "tree" && panel === "tree"}
+			treeDraft={view === "tree" && draft === "1"}
 			selectedMessageId={turn}
 			// A teacher turn that outlived its client: the remounted view must
 			// attach (busy shimmer + poll), never resurrect the stale record.

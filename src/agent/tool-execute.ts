@@ -219,12 +219,12 @@ export function serverExecute<P extends TSchema>(
  * batch (question + other calls in one message) that terminate-only
  * semantics would let run on (owner Option A, 2026-09-25).
  */
-export function questionResult(): AgentToolResult<null> {
+export function questionResult(text = "Question posed — the turn ends here; the learner's graded answer arrives as this call's result."): AgentToolResult<null> {
 	return {
 		content: [
 			{
 				type: "text",
-				text: "Question posed — the turn ends here; the learner's graded answer arrives as this call's result.",
+				text,
 			},
 		],
 		details: null,

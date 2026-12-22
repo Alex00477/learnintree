@@ -182,15 +182,14 @@ describe("the source-derived segment list", () => {
 				"shared/10-voice.md",
 				"shared/15-accuracy.md",
 				"shared/16-mental-model.md",
-				"shared/20-question-tools.md",
-				"shared/25-confidence.md",
 				"shared/30-learner-files.md",
-				"shared/35-side-conversations.md",
 				"shared/40-formatting.md",
 			],
 		);
 		assert.equal(teacher.some((s) => s.path === "teacher/05-method.md"), true);
 		assert.equal(teacher.some((s) => s.path === "teacher/10-planning.md"), true);
+		assert.equal(teacher.some((s) => s.path === "shared/20-question-tools.md"), true);
+		assert.equal(teacher.some((s) => s.path === "shared/25-confidence.md"), true);
 		assert.equal(teacher.some((s) => s.path === "teacher/60-probing-in-brief.md"), false);
 		assert.equal(
 			teacher.every(
@@ -201,6 +200,14 @@ describe("the source-derived segment list", () => {
 		// the shared fragments compose for BOTH agents, same path key.
 		assert.equal(teacher.some((s) => s.path === "shared/30-learner-files.md" && s.shared), true);
 		assert.equal(prober.some((s) => s.path === "shared/30-learner-files.md" && s.shared), true);
+		assert.equal(prober.some((s) => s.path === "shared/20-question-tools.md"), false);
+		assert.equal(prober.some((s) => s.path === "shared/25-confidence.md"), false);
+		const proberInstructions = teacherAgent.composeInstructions("prober");
+		const teacherInstructions = teacherAgent.composeInstructions("teacher");
+		assert.doesNotMatch(proberInstructions, /Two instruments. The quiz tool/);
+		assert.doesNotMatch(proberInstructions, /Confidence — reading the learner's self-assessment/);
+		assert.match(teacherInstructions, /Two instruments. The quiz tool/);
+		assert.match(teacherInstructions, /Confidence — reading the learner's self-assessment/);
 		// Voice + accuracy moved BACK to shared/ fragments (owner round 13,
 		// 2026-10-05): one law across every agent — including practice, whose
 		// near-copy had drifted stale ("You have no research tool here").
@@ -247,18 +254,18 @@ describe("the source-derived segment list", () => {
 // This file OWNS the (isolated) PROMPTS_OVERRIDE_DIR (parallel-test
 // discipline), so every override-writing composition test lives here.
 
-describe("composeInstructions: override honoring + the byte-identical source path", () => {
+describe("composeInstructions: override honoring + phase-specific shared fragments", () => {
 	const { composeInstructions, createTeacherAgent } = teacherAgent;
 
-	it("switches-less composition is byte-identical to the pre-refactor loader", () => {
+	it("switches-less composition follows the source fragments for each phase", () => {
 		// The plain loader, rebuilt inline: base + the agent's own
-		// fragments + the shared/ appendix (the 2026-09-27 reorder),
+		// fragments + the shared appendix selected for that phase,
 		// trimmed, empties dropped, joined with the separator.
 		const oldLoader = (kind: "prober" | "teacher") => {
 			const fragmentsOf = (dir: string) =>
 				fs
 					.readdirSync(dir)
-					.filter((f) => /^\d+-[\w.-]+\.md$/.test(f))
+					.filter((f) => /^\d+-[\w.-]+\.md$/.test(f) && (kind !== "prober" || !["20-question-tools.md", "25-confidence.md"].includes(f)))
 					.sort()
 					.map((f) => fs.readFileSync(path.join(dir, f), "utf-8").trim())
 					.filter(Boolean);
@@ -421,7 +428,7 @@ describe("Practice settings API and effective prompt loading", () => {
 		}
 		assert.deepEqual(view.practice.map((s: { path: string }) => s.path), [
 			"practice/00-base.md", "practice/10-doctrine.md",
-			"shared/10-voice.md", "shared/15-accuracy.md", "shared/16-mental-model.md", "shared/35-side-conversations.md", "shared/40-formatting.md",
+			"shared/10-voice.md", "shared/15-accuracy.md", "shared/16-mental-model.md", "shared/40-formatting.md",
 		]);
 		assert.ok(!view.practice.some((s: { path: string }) => s.path === "system-prompt.md"));
 	});

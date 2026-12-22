@@ -4,8 +4,10 @@ import { stores } from "./stores.ts";
 import { isTurnRunning } from "./turn-liveness.ts";
 import { clearTurnFailure } from "./turn-runs.ts";
 import { discardChatDeliveries } from "./jobs.ts";
+import { branchPathForChat, listBranchPathRecords } from "../store/chats.ts";
 
 export const { createChat, createBranch, getChat, listChats } = stores.chatStore;
+export { branchPathForChat, listBranchPathRecords };
 export { titleFromPrompt };
 
 export type ChatDeleteOutcome =

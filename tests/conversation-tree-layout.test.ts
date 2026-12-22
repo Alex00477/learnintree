@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildConversationTree, conversationTreeEdgePath, conversationTreeNodeColor, conversationTreeNodeLabel, type SessionSnapshot, type TreeResponse } from "../components/conversation-tree.tsx";
+import { buildConversationTree, conversationTreeEdgePath, conversationTreeNavigate, conversationTreeNodeColor, conversationTreeNodeLabel, type SessionSnapshot, type TreeResponse } from "../components/conversation-tree.tsx";
 
 const message = (id: string, text: string) => ({ id, role: "user" as const, text });
 
@@ -114,4 +114,66 @@ test("an explanation branch with its own plan uses the main-line ink", () => {
 		],
 	});
 	assert.equal(conversationTreeNodeColor(layout.nodes.find(node => node.id === "planned:p1")!), "var(--foreground)");
+});
+
+test("resizing nodes scales layout gaps and keeps assistant reply anchors on their turn", () => {
+	const session: SessionSnapshot = {
+		id: "main", title: "Main", createdAt: "1", hasPlan: false,
+		messages: [
+			message("u1", "Question"),
+			{ id: "a1", role: "assistant", text: "**Rendered answer**" },
+			message("u2", "Follow-up"),
+		],
+	};
+	const response: TreeResponse = { rootId: "main", sessions: [session] };
+	const normal = buildConversationTree(response);
+	const larger = buildConversationTree(response, new Set(), "right", 1.25);
+	const normalNodes = new Map(normal.nodes.map(node => [node.id, node]));
+	const largerNodes = new Map(larger.nodes.map(node => [node.id, node]));
+	assert.deepEqual(normalNodes.get("main:u1")?.replyMessageIds, ["a1"]);
+	assert.ok(largerNodes.get("main:u2")!.x - largerNodes.get("main:u1")!.x > normalNodes.get("main:u2")!.x - normalNodes.get("main:u1")!.x);
+	assert.ok(larger.width > normal.width);
+	assert.equal(conversationTreeEdgePath(largerNodes.get("main:u1")!, largerNodes.get("main:u2")!, "right"), `M ${largerNodes.get("main:u1")!.x + largerNodes.get("main:u1")!.width} ${largerNodes.get("main:u1")!.y} H ${largerNodes.get("main:u2")!.x}`);
+});
+
+test("custom node dimensions move following turns and update edge anchors in both layouts", () => {
+	const response: TreeResponse = {
+		rootId: "main",
+		sessions: [{ id: "main", title: "Main", createdAt: "1", hasPlan: false, messages: [message("u1", "Question"), message("u2", "Answer")] }],
+	};
+	const sizes = { "main:u1": { width: 430, height: 250 } };
+	const right = new Map(buildConversationTree(response, new Set(), "right", 1, sizes).nodes.map(node => [node.id, node]));
+	const rightFirst = right.get("main:u1")!;
+	const rightSecond = right.get("main:u2")!;
+	assert.equal(rightFirst.width, 430);
+	assert.equal(rightFirst.height, 250);
+	assert.ok(rightSecond.x >= rightFirst.x + rightFirst.width + 92);
+	assert.equal(conversationTreeEdgePath(rightFirst, rightSecond, "right"), `M ${rightFirst.x + rightFirst.width} ${rightFirst.y} H ${rightSecond.x}`);
+
+	const down = new Map(buildConversationTree(response, new Set(), "down", 1, sizes).nodes.map(node => [node.id, node]));
+	const downFirst = down.get("main:u1")!;
+	const downSecond = down.get("main:u2")!;
+	assert.ok(downSecond.y >= downFirst.y + downFirst.height / 2 + 48 + downSecond.height / 2);
+	const middleY = Math.max(downFirst.y + downFirst.height / 2 + 20, downSecond.y - downSecond.height / 2 - 20);
+	assert.equal(conversationTreeEdgePath(downFirst, downSecond, "down"), `M ${downFirst.x + downFirst.width / 2} ${downFirst.y + downFirst.height / 2} V ${middleY} H ${downSecond.x + downSecond.width / 2} V ${downSecond.y - downSecond.height / 2}`);
+});
+
+test("keyboard navigation follows parent/child and sibling axes in both orientations", () => {
+	const main: SessionSnapshot = { id: "main", title: "Main", createdAt: "1", hasPlan: false, messages: [message("m1", "First"), message("m2", "Second")] };
+	const first: SessionSnapshot = {
+		id: "first", title: "First branch", createdAt: "2", hasPlan: false,
+		branch: { parentChatId: "main", rootChatId: "main", sourceMessageId: "m1", kind: "explanation", createdAt: "2" },
+		messages: [message("m1", "First"), message("f1", "Branch one")],
+	};
+	const second: SessionSnapshot = {
+		id: "second", title: "Second branch", createdAt: "3", hasPlan: false,
+		branch: { parentChatId: "main", rootChatId: "main", sourceMessageId: "m1", kind: "explanation", createdAt: "3" },
+		messages: [message("m1", "First"), message("s1", "Branch two")],
+	};
+	const nodes = buildConversationTree({ rootId: "main", sessions: [main, first, second] }).nodes;
+	assert.equal(conversationTreeNavigate(nodes, "main:m1", "right", "ArrowRight")?.id, "main:m2", "horizontal parent-to-child movement");
+	assert.equal(conversationTreeNavigate(nodes, "first:f1", "right", "ArrowLeft")?.id, "main:m1", "horizontal child-to-parent movement");
+	assert.equal(conversationTreeNavigate(nodes, "first:f1", "right", "ArrowDown")?.id, "second:s1", "vertical sibling movement");
+	assert.equal(conversationTreeNavigate(nodes, "first:f1", "down", "ArrowUp")?.id, "main:m1", "vertical child-to-parent movement");
+	assert.equal(conversationTreeNavigate(nodes, "first:f1", "down", "ArrowRight")?.id, "second:s1", "horizontal sibling movement");
 });

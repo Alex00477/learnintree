@@ -71,7 +71,7 @@ describe("SessionRow", () => {
 		const html = render(item({ phase: "teach", pendingQuestion: true }));
 		assert.ok(!html.includes("session-dot"), "no dots");
 		assert.ok(!html.includes("braille-spinner"), "motion is reserved for working");
-		assert.ok(html.includes("Waiting for input"), "the meta line's text");
+		assert.ok(html.includes("等待作答"), "the meta line's text");
 		assert.ok(!html.includes("Waiting for your answer"), "old wording is gone");
 	});
 

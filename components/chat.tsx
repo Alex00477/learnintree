@@ -12,6 +12,7 @@ import { findSurfaceBoundary } from "./plugin-surface-targets";
 import { scheduleOpeningSubmission } from "./plugin-submission-opening";
 import { activeProblemOccurrenceOf, buildAnswer, toClientQuestion, type PluginSubmission, type PluginSubmissionTarget, type QuestionData } from "@/src/core";
 import { validatePluginBuiltinSubmissionAnswer } from "@/src/core";
+import { parseProbeGroupInput, validateProbeGroupAnswers, type ProbeGroupAnswer, type ProbeGroupDraftAnswer } from "@/src/core";
 import { visibleQueuedSteers } from "@/components/session-core";
 import { SetupDialog } from "@/components/setup-dialog";
 import { Hint } from "@/components/ui/hint";
@@ -63,15 +64,17 @@ import {
 	type ChatInput,
 	type ChatSettings,
 	type LhMessage,
+	type LhViewMessage,
 	type ModelSlotName,
 } from "@/src/core";
 import { PlanBlock, PlanPopup, latestTree } from "@/components/plan-block";
 import { PlanMarginalia, planExists } from "@/components/plan-window";
 import { MermaidOverlay, SessionMermaidContext, type SessionImage } from "@/components/session-overlay";
 import { AbortTurnDialog, type AbortMode } from "@/components/abort-turn-dialog";
-import { ArrowRightIcon, DumbbellIcon, GitBranchIcon, LoaderCircleIcon, Trash2Icon, WaypointsIcon, WorkflowIcon } from "lucide-react";
+import { ArrowRightIcon, DumbbellIcon, GaugeIcon, GitBranchIcon, LoaderCircleIcon, Trash2Icon, WaypointsIcon, WorkflowIcon } from "lucide-react";
 import type { PlanBlockData } from "@/src/core";
 import { QuestionDock } from "@/components/question-dock";
+import { ProbeGroupDock, ProbeGroupAnsweredCard } from "@/components/probe-group-dock";
 import { PluginQuestionDock } from "./plugin-question-dock";
 import { PluginQuestionPart } from "./plugin-question-part";
 import { pluginQuestionKeySuppressed, composingQuestionKey } from "./plugin-question-keys";
@@ -88,12 +91,34 @@ import { CitationCommentPopover } from "@/components/citation-comment-popover";
 import { revealCitationSource } from "@/components/citation-source";
 import { useRouter } from "next/navigation";
 import { ConversationTree } from "@/components/conversation-tree";
+import { DeferredTranscriptRow, TranscriptRenderWindow } from "@/components/transcript-render-window";
+import { ReplyAnnotations, type ReplyAnnotationValue, type ReplyAnnotationsByMessage } from "@/components/reply-annotations";
 import { PracticeDock } from "@/components/practice-dock";
 import { PluginProblemDock, type PluginProblemDockProps } from "./plugin-problem-dock";
 import { practiceProblemForCall } from "@/src/core";
 import { PluginProblemSubmitted } from "./plugin-problem-submitted";
 import { readPluginProblemSubmission, pluginProblemById } from "@/src/core";
 import { ThinkingCard, ProblemCard, type PracticeThinkingData } from "@/components/practice-cards";
+
+function estimateTranscriptRowHeight(message: LhViewMessage): number {
+	let textLength = 0;
+	let richParts = 0;
+	for (const part of message.parts) {
+		if (part.type === "text" || part.type === "reasoning") textLength += part.text?.length ?? 0;
+		else richParts++;
+	}
+	return Math.max(120, Math.min(2400, 96 + Math.ceil(textLength / 58) * 22 + richParts * 96));
+}
+
+function transcriptAccessibleText(message: LhViewMessage): string {
+	let text = "";
+	for (const part of message.parts) {
+		if (part.type !== "text" && part.type !== "reasoning") continue;
+		text += (part.text ?? "").slice(0, 240 - text.length);
+		if (text.length >= 240) break;
+	}
+	return `${message.role === "user" ? "你" : "助手"}：${text || "消息内容将在滚动到附近时展开。"}`.slice(0, 16_000);
+}
 import { TopBar } from "@/components/top-bar";
 import { PluginSessionTopBarActions } from "@/components/plugin-chrome";
 import { usePluginShortcutPage } from "@/components/plugin-shortcuts";
@@ -273,6 +298,8 @@ export function Chat({
 	initialConfigured = false,
 	kind = "teach",
 	treeView = false,
+	treeOnly = false,
+	treeDraft = false,
 	selectedMessageId,
 }: {
 	chatId: string;
@@ -283,7 +310,7 @@ export function Chat({
 	/** The session kind (practice sessions, owner 2026-10-04): practice
 	 *  renders no phase chip (no probe→teach arc applies) and a Practice
 	 *  tag rides the header instead. */
-	kind?: "teach" | "practice";
+	kind?: "teach" | "practice" | "speed";
 	initialPrompt?: string;
 	/** A teacher turn is running server-side but attached to no client
 	 * (navigated away mid-turn, returned while in flight). */
@@ -298,6 +325,8 @@ export function Chat({
 	 *  only decides whether the pill rides the composer. */
 	initialConfigured?: boolean;
 	treeView?: boolean;
+	treeOnly?: boolean;
+	treeDraft?: boolean;
 	selectedMessageId?: string;
 }) {
 	// Reattach plumbing (background-turn runner wave): the hook holds the
@@ -316,9 +345,33 @@ export function Chat({
 
 	const controller = useOptionalInteractionLayers();
 	const sessionFindScopeRef = useRef<HTMLDivElement | null>(null);
+	const [transcriptFindOpen, setTranscriptFindOpen] = useState(false);
 	const pathname = usePathname();
 	const surfaceTarget = usePageSurfaceBoundary({ active: pathname === `/chat/${encodeURIComponent(chatId)}`, viewKey: chatId, bodyRef: sessionFindScopeRef });
 	const { manager: pluginManager } = usePlugins();
+	const [replyAnnotations, setReplyAnnotations] = useState<ReplyAnnotationsByMessage>({});
+	const [replyAnnotationsReady, setReplyAnnotationsReady] = useState(false);
+	const [annotationRevision, setAnnotationRevision] = useState(0);
+	useEffect(() => {
+		let current = true;
+		setReplyAnnotations({}); setReplyAnnotationsReady(false);
+		void fetch(`/api/chats/${encodeURIComponent(chatId)}/annotations`)
+			.then(async response => {
+				const body = await response.json().catch(() => null) as { annotations?: ReplyAnnotationsByMessage } | null;
+				if (current) { setReplyAnnotations(body?.annotations ?? {}); setReplyAnnotationsReady(true); }
+			})
+			.catch(() => { if (current) setReplyAnnotationsReady(true); });
+		return () => { current = false; };
+	}, [chatId]);
+	const onReplyAnnotationSaved = useCallback((messageId: string, value: ReplyAnnotationValue) => {
+		setReplyAnnotations(current => {
+			const next = { ...current };
+			if (value.summary || value.doubt) next[messageId] = value;
+			else delete next[messageId];
+			return next;
+		});
+		setAnnotationRevision(revision => revision + 1);
+	}, []);
 	const [, submissionChanged] = useState(0);
 	const [preparationError, setPreparationError] = useState<string>();
 	const [submissionRunner] = useState(() => new PluginSubmissionRunner(() => submissionChanged(n => n + 1)));
@@ -355,6 +408,7 @@ export function Chat({
 	};
 	const textTarget = (): Extract<PluginSubmissionTarget, { type: "text" }> | undefined => surfaceTarget ? { type: "text", sessionId: chatId, sessionKind: kind === "practice" ? "practice" : "teaching", surfaceTarget, channels: ["content"] } : undefined;
 	const scrollContextRef = useRef<StickToBottomContext | null>(null);
+	const getTranscriptScrollRoot = useCallback(() => scrollContextRef.current?.scrollRef.current ?? null, []);
 	const sourceTextParts = useMemo(() => firstSourceTextParts(messages), [messages]);
 	const newestTurnFrom = newestLearnerTurnFrom(messages);
 
@@ -517,7 +571,10 @@ export function Chat({
 			// route parks the dismissal (202) and the settle applies it.
 			const p = pendingRef.current;
 			if (p) {
-				const question = (p.input as { question?: string } | null)?.question ?? "";
+				const questionInput = p.input as { question?: unknown; questions?: unknown } | null;
+				const question = p.tool === "probe_group" && Array.isArray(questionInput?.questions)
+					? questionInput.questions.filter((item): item is string => typeof item === "string").join(" / ")
+					: typeof questionInput?.question === "string" ? questionInput.question : "";
 				const reading = readingThinkingRef.current.trim() || undefined;
 				clearReadingThinking();
 				const answer = dismissedAnswer(toolQuestionKind(p.tool), question);
@@ -751,6 +808,28 @@ export function Chat({
 			capture(); saveQuestionDraft(original.key, { readingThinking: readingThinkingRef.current });
 			attempt.deliver();
 			return send({ type: "answer", toolCallId: original.toolCallId, occurrence: target.question.occurrence, answer: { ...answer, ...(images ? { images } : {}) } }, attempt.accepted, original.key, attempt.refused);
+		});
+	};
+	const probeGroupTarget = (): Extract<PluginSubmissionTarget, { type: "probe-group-answer" }> | undefined => {
+		if (!surfaceTarget || !pending || pending.tool !== "probe_group") return;
+		const group = parseProbeGroupInput(pending.input);
+		if (!group) return;
+		return { type: "probe-group-answer", sessionId: chatId, sessionKind: kind === "practice" ? "practice" : "teaching", surfaceTarget,
+			channels: ["answer"], question: { questions: group.questions, occurrence: { messageId: pending.messageId, contentIndex: pending.contentIndex, toolCallId: pending.toolCallId, toolName: pending.tool } },
+		};
+	};
+	const prepareProbeGroup = (capture: () => ProbeGroupAnswer[], isCurrent: () => boolean) => {
+		const target = probeGroupTarget(), original = pending;
+		if (!target || !original || original.tool !== "probe_group" || busyRef.current || compacting) return;
+		void runSubmission(target, () => ({ type: "probe-group-answer", answers: capture() }), () => {
+			const now = pendingQuestionOf(submissionLive.current.nativeMessages);
+			return isCurrent() && !busyRef.current && now?.messageId === original.messageId && now.contentIndex === original.contentIndex && now.toolCallId === original.toolCallId && now.tool === "probe_group";
+		}, async (prepared, attempt) => {
+			if (prepared.type !== "probe-group-answer") return false;
+			const problem = validateProbeGroupAnswers(target.question.questions, prepared.answers);
+			if (problem) throw new Error(problem);
+			attempt.deliver();
+			return send({ type: "probe-group-answer", toolCallId: original.toolCallId, occurrence: target.question.occurrence, answers: [...prepared.answers] }, attempt.accepted, original.key, attempt.refused);
 		});
 	};
 	const thinkingTarget = (): Extract<PluginSubmissionTarget, { type: "thinking" }> | undefined => {
@@ -1008,6 +1087,17 @@ export function Chat({
 	const [leafError, setLeafError] = useState<string | null>(null);
 	const [leafRevision, setLeafRevision] = useState(0);
 	const router = useRouter();
+	const prefetchedSessionRoutes = useRef(new Set<string>());
+	const prefetchTreeSession = useCallback((sessionId: string, messageId: string | null) => {
+		const href = `/chat/${encodeURIComponent(sessionId)}?view=tree${treeOnly ? "&panel=tree" : ""}${messageId ? `&turn=${encodeURIComponent(messageId)}` : ""}`;
+		if (prefetchedSessionRoutes.current.has(href)) return;
+		prefetchedSessionRoutes.current.add(href);
+		router.prefetch(href);
+	}, [router, treeOnly]);
+	useEffect(() => {
+		if (!treeDraft) return;
+		router.replace("/chat/" + encodeURIComponent(chatId) + "?view=tree" + (treeOnly ? "&panel=tree" : ""));
+	}, [chatId, router, treeDraft, treeOnly]);
 	useEffect(() => {
 		if (busy) return;
 		const abort = new AbortController();
@@ -1599,6 +1689,11 @@ export function Chat({
 		if (openingDraftRef.current !== null) { deliverOpeningPrompt(textRef.current.trim(), true); return; }
 		void prepareText();
 	};
+	const submitTreeQuestion = async (text: string) => {
+		const accepted = await prepareText(text);
+		if (accepted) router.replace("/chat/" + encodeURIComponent(chatId) + "?view=tree" + (treeOnly ? "&panel=tree" : ""));
+		return accepted;
+	};
 
 	/* STEER VS SEND (owner arc 2026-10-03): a send while a turn runs steers
 	 * it — the quiet queue + the live agent's steering rail; the turn's own
@@ -1665,7 +1760,7 @@ export function Chat({
 		    the transcript reserves its height. data-session-surface scopes the
 		    session's reading rules (no-wrap inline code/math, globals.css). */}
 		<div data-session-surface="" className="flex h-dvh w-full min-w-0 flex-row">
-			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+			<div className={treeView && treeOnly ? "hidden" : "flex min-h-0 min-w-0 flex-1 flex-col"}>
 				{/* The top bar is its own block (owner, top-fade round 4): in flow
 				    above the scroller on the plain page background — no gradient. Its
 				    bottom outline (border-b border-border) matches the one that
@@ -1763,6 +1858,7 @@ export function Chat({
 							<WorkflowIcon className="size-3.5" aria-hidden /> 对话树
 						</button>
 					</Hint>
+					{treeView && !treeOnly && <button type="button" data-testid="hide-conversation-panel" title="隐藏对话窗，只看对话树" onClick={() => router.push(`/chat/${encodeURIComponent(chatId)}?view=tree&panel=tree`)} className="lh-no-drag flex shrink-0 items-center rounded-full border border-border/80 px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground">隐藏对话</button>}
 					{/* The plan chip (owner, plan-placement round): session-level
 					    structure beside the phase chip — access to the full-DAG popup
 					    at every width; the marginalia is the wide-screen glance view. */}
@@ -1797,12 +1893,12 @@ export function Chat({
 						>
 							<DumbbellIcon className="size-3" />练习</span>
 					) : (
-						<PhaseChip phase={phases.at(-1) ?? "probe"} />
+						<>{kind === "speed" && <span data-testid="speed-mode-chip" className="pointer-events-none flex shrink-0 items-center gap-1 text-xs font-medium uppercase tracking-wide text-primary"><GaugeIcon className="size-3" />速学</span>}<PhaseChip phase={phases.at(-1) ?? "probe"} /></>
 					)}
 					<PluginSessionTopBarActions readContext={actionContext} captureContext={captureActionContext} refreshRef={refreshPluginActions} />
 				</TopBar>
 
-				<SessionFind scopeRef={sessionFindScopeRef} scrollContextRef={scrollContextRef} />
+				<SessionFind scopeRef={sessionFindScopeRef} scrollContextRef={scrollContextRef} onOpenChange={setTranscriptFindOpen} />
 				{branchError && <div role="alert" className="border-b border-destructive/30 bg-destructive/5 px-4 py-2 text-xs text-destructive">{branchError}</div>}
 				<div ref={sessionFindScopeRef} className="relative flex min-h-0 flex-1">
 				<Conversation className="h-full min-w-0 flex-1" initial="instant" contextRef={scrollContextRef}>
@@ -1817,7 +1913,16 @@ export function Chat({
 								/>
 							)}
 
-							{messages.map((m, mi) =>
+							<TranscriptRenderWindow getRoot={getTranscriptScrollRoot} forceRender={transcriptFindOpen}>
+							{messages.map((m, mi) => {
+								const defer = mi < newestTurnFrom;
+								return <DeferredTranscriptRow
+									key={m.id || `m-${mi}`}
+									defer={defer}
+									anchorId={defer && m.id ? messageAnchorId(m.id) : undefined}
+									estimatedHeight={estimateTranscriptRowHeight(m)}
+									accessibleText={defer ? transcriptAccessibleText(m) : undefined}
+								render={() => (
 								m.role === "user" && isSubagentSteer(m) ? (
 									// Sub-agent delivery (wake-pipeline steer): NO message bubble — the
 									// artifact card sits in the transcript column directly, full width
@@ -1910,8 +2015,7 @@ export function Chat({
 										    Rendered WITHOUT the Message wrapper — that is the bubble. */
 											<div
 										data-testid="user-message"
-							id={m.id ? messageAnchorId(m.id) : undefined}
-										data-older-transcript-row={mi < newestTurnFrom ? "" : undefined}
+								id={!defer && m.id ? messageAnchorId(m.id) : undefined}
 										/* THE DOCUMENT, ALL-IN (owner rounds two+three, 2026-10-07):
 										    no chat side — the user message is a full-width card-color
 										    BAND, the IDENTICAL geometry as the thinking rows: 5px band
@@ -1935,7 +2039,7 @@ export function Chat({
 									</span>}
 											</div>
 									) : (
-									<Message from="assistant" id={m.id ? messageAnchorId(m.id) : undefined} className="max-w-full" data-older-transcript-row={mi < newestTurnFrom ? "" : undefined}>
+							<Message from="assistant" id={!defer && m.id ? messageAnchorId(m.id) : undefined} className="max-w-full">
 									<MessageContent className="w-full">
 											{m.parts.map((part, pi) => {
 												if (part.pluginProblem) return <ProblemCard key={pi} part={{ ...part, state: part.state ?? "input-available", toolCallId: part.toolCallId ?? "" }} />;
@@ -1969,7 +2073,7 @@ export function Chat({
 												switch (part.type) {
 													case "text": {
 														const sourceId = textPartMessageId(part.id);
-														const anchor = sourceId && sourceTextParts.get(sourceId) === part.id ? messageAnchorId(sourceId) : undefined;
+											const anchor = sourceId && sourceId !== m.id && sourceTextParts.get(sourceId) === part.id ? messageAnchorId(sourceId) : undefined;
 														return (
 															<div key={part.id || pi} id={anchor} data-source-message-id={sourceId ?? undefined} className="lh-source-passage">
 																<MessageResponse>{part.text}</MessageResponse>
@@ -1999,6 +2103,7 @@ export function Chat({
 														);
 													case "tool-quiz":
 													case "tool-probe":
+									case "tool-probe_group":
 													case "tool-ask_user_question":
 													case "tool-explain":
 													case "tool-recall": {
@@ -2012,6 +2117,7 @@ export function Chat({
 														// Pending/streaming questions live in the dock, not the
 														// transcript; answered ones render as graded records.
 														if (part.state === "output-available") {
+										if (part.type === "tool-probe_group") return <ProbeGroupAnsweredCard key={pi} input={part.input} output={part.output} />;
 															return (
 																<AnsweredCard key={pi} answer={part.output as QuestionAnswerData} input={part.input} toolCallId={part.toolCallId} />
 															);
@@ -2027,6 +2133,9 @@ export function Chat({
 												}
 											})}
 										</MessageContent>
+										{m.id && <ReplyAnnotations sessionId={chatId} messageId={m.id} value={replyAnnotations[m.id]}
+							ready={replyAnnotationsReady} editable={!(busy && mi === messages.length - 1)}
+							onSaved={onReplyAnnotationSaved} />}
 									{m.id && <span className="ml-3 mt-1 inline-flex items-center gap-3">
 										<button type="button" disabled={branchCreating} onClick={() => void createExplanationBranchFrom(m.parts.findLast(part => part.sourceMessageId)?.sourceMessageId ?? m.id)} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/70 hover:text-foreground disabled:opacity-50" title="从这里继续解释"><GitBranchIcon className="size-3" />分支</button>
 										<button type="button" onClick={() => openPracticeFrom(m.parts.findLast(part => part.sourceMessageId)?.sourceMessageId ?? m.id)} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/70 hover:text-foreground" title="从这里生成练习"><DumbbellIcon className="size-3" />练习</button>
@@ -2035,6 +2144,9 @@ export function Chat({
 									)}
 								</Fragment>
 							))}
+							/>;
+						})}
+						</TranscriptRenderWindow>
 
 							{leafTarget && !busy && !compacting && messages.length > 0 && (
 								<div className="mt-2 flex justify-end">
@@ -2115,6 +2227,7 @@ export function Chat({
 					viewTargets={surfaceTarget ? { text: textTarget()!, answer: builtinTarget, thinking: thinkingTarget(), pluginQuestion: pluginQuestionTarget(), pluginProblem: pluginProblemTarget() } : undefined}
 					pending={pending}
 					onPrepareBuiltin={prepareBuiltin}
+					onPrepareProbeGroup={prepareProbeGroup}
 					onBuiltinPendingInput={question => { const target = builtinTarget(question); return !!target && !!pluginManager?.hasPendingSubmissionInput(target); }}
 					onPrepareThinking={prepareThinking}
 					pendingThinkingInput={pendingThinkingInput}
@@ -2136,6 +2249,8 @@ export function Chat({
 					onRetrySync={() => { void reconcile(); }}
 					initialQuestionDraft={pending ? questionDraft(pending.key)?.form : undefined}
 					onSaveQuestionDraft={(form) => { if (pending) saveQuestionDraft(pending.key, { form }); }}
+					initialProbeGroupDraft={pending?.tool === "probe_group" ? questionDraft(pending.key)?.probeGroup : undefined}
+					onSaveProbeGroupDraft={(draft) => { if (pending?.tool === "probe_group") saveQuestionDraft(pending.key, { probeGroup: draft }); }}
 					practice={activeProblem}
 					pluginPractice={activeProblem?.pluginProblem && activeProblemOccurrence ? {
 						snapshot: activeProblem.pluginProblem, occurrence: activeProblemOccurrence, chatId, draft: pluginProblemDraft(activeProblem.pluginProblem),
@@ -2265,8 +2380,8 @@ export function Chat({
 				<AbortTurnDialog mode={abortAsk} onClose={closeAbortAsk} onConfirm={confirmAbort} busy={busy} />
 				</div>
 			</div>
-			{treeView && <div className="relative flex min-h-0 min-w-0 shrink-0 border-l border-border/70" style={{ width: treePanelWidth }}>
-				<div
+			{treeView && <div className={treeOnly ? "relative flex min-h-0 min-w-0 flex-1" : "relative flex min-h-0 min-w-0 shrink-0 border-l border-border/70"} style={treeOnly ? undefined : { width: treePanelWidth }}>
+				{!treeOnly && <div
 					role="separator"
 					aria-orientation="vertical"
 					aria-label="调整对话树宽度"
@@ -2279,9 +2394,18 @@ export function Chat({
 					title="拖动调整对话树宽度"
 				>
 					<span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border/70 transition-colors group-hover:bg-primary/70" />
-				</div>
-				<ConversationTree chatId={chatId} selectedMessageId={selectedMessageId} treeKey={`${messages.length}:${busy ? "busy" : "idle"}`}
-					onSelect={(sessionId, messageId) => router.push(`/chat/${encodeURIComponent(sessionId)}?view=tree${messageId ? `&turn=${encodeURIComponent(messageId)}` : ""}`)} />
+				</div>}
+				<ConversationTree chatId={chatId} selectedMessageId={selectedMessageId} treeKey={`${messages.length}:${busy ? "busy" : "idle"}:${annotationRevision}`}
+					treeOnly={treeOnly} onShowConversation={() => router.push(`/chat/${encodeURIComponent(chatId)}?view=tree${selectedMessageId ? `&turn=${encodeURIComponent(selectedMessageId)}` : ""}`)}
+					treeDraft={treeDraft}
+					onContinueLine={sessionId => router.push("/chat/" + encodeURIComponent(sessionId) + "?view=tree&draft=1" + (treeOnly ? "&panel=tree" : ""))}
+					onSubmitQuestion={submitTreeQuestion}
+					onAnnotationSaved={(sessionId, messageId, value) => {
+						if (sessionId === chatId) onReplyAnnotationSaved(messageId, value);
+						else setAnnotationRevision(revision => revision + 1);
+					}}
+					onPrefetchSession={prefetchTreeSession}
+					onSelect={(sessionId, messageId) => router.push(`/chat/${encodeURIComponent(sessionId)}?view=tree${treeOnly ? "&panel=tree" : ""}${messageId ? `&turn=${encodeURIComponent(messageId)}` : ""}`)} />
 			</div>}
 		</div>
 		</CitationActionsContext.Provider>
@@ -2431,10 +2555,11 @@ function TranscriptElementReporter({ onElement }: { onElement: (element: HTMLEle
 export function DockOverlay({
 	viewReader, viewTargets, unavailableOccurrence,
 	pending,
-	onPrepareBuiltin, onBuiltinPendingInput, onPrepareThinking, pendingThinkingInput, onPreparePluginQuestion, preparing, preparationStatus,
+	onPrepareBuiltin, onPrepareProbeGroup, onBuiltinPendingInput, onPrepareThinking, pendingThinkingInput, onPreparePluginQuestion, preparing, preparationStatus,
 	pluginQuestion, pluginDraft, pluginAvailable, pluginReady, onPluginMicAvailable, onPluginSend, onPluginDismiss, unreadablePlugin, reconciliation, onRetrySync,
-	initialQuestionDraft,
+	initialQuestionDraft, initialProbeGroupDraft,
 	onSaveQuestionDraft,
+	onSaveProbeGroupDraft,
 	practice, pluginPractice,
 	compactionRunning,
 	onSubmitThinking,
@@ -2464,6 +2589,7 @@ export function DockOverlay({
 	unavailableOccurrence?: import("@/src/core").PluginSubmissionOccurrence;
 	pending: ReturnType<typeof pendingQuestionOf>;
 	onPrepareBuiltin: PrepareBuiltinSubmission;
+	onPrepareProbeGroup: (capture: () => ProbeGroupAnswer[], isCurrent: () => boolean) => void;
 	onBuiltinPendingInput: (question: QuestionData) => boolean;
 	onPrepareThinking: PrepareThinkingSubmission;
 	pendingThinkingInput: boolean;
@@ -2481,7 +2607,9 @@ export function DockOverlay({
 	reconciliation: "ready" | "syncing" | "failed";
 	onRetrySync(): void;
 	initialQuestionDraft?: QuestionFormDraft;
+	initialProbeGroupDraft?: ProbeGroupDraftAnswer[];
 	onSaveQuestionDraft: (draft: QuestionFormDraft) => void;
+	onSaveProbeGroupDraft: (draft: ProbeGroupDraftAnswer[]) => void;
 	/** Compaction running for this chat (round 14) — the docks' submit
 	 *  affordance gate (the server's registry is the real one). */
 	compactionRunning: boolean;
@@ -2994,6 +3122,20 @@ export function DockOverlay({
 									{reconciliation === "syncing" && <p role="status" className="text-sm text-muted-foreground">正在准备问题…</p>}
 									{reconciliation === "ready" && <><p role="status" className="text-sm text-muted-foreground">问题暂不可用</p><Button type="button" variant="ghost" disabled={!pluginReady} onClick={() => { void finishDictation().then(onPluginDismiss); }}>关闭问题</Button></>}
 								</div>
+							) : pending?.tool === "probe_group" ? (
+								<ProbeGroupDock
+									key={pending.key}
+									toolCallId={pending.toolCallId}
+									input={parseProbeGroupInput(pending.input)!}
+									expanded={expanded}
+									onExpand={expandAndReveal}
+									ready={!compactionRunning && pluginReady}
+									preparing={preparing}
+									initialDraft={initialProbeGroupDraft}
+									onSaveDraft={onSaveProbeGroupDraft}
+									onPrepareSubmission={onPrepareProbeGroup}
+									onEscape={dictationCancel}
+								/>
 							) : pending ? (
 								<QuestionDock
 									viewReader={nativeViewReader}

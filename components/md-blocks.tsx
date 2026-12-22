@@ -43,6 +43,7 @@ import { blurAfterPointerClick } from "@/components/focus-hygiene";
 import { chartSize, useChartFont, useSessionMermaid } from "@/components/session-overlay";
 import { Hint } from "@/components/ui/hint";
 import { BUILTIN_MERMAID_LANGUAGE, PluginCodeBlock } from "@/components/plugin-renderers";
+import { SvgMarkdownFence } from "@/components/svg-markdown";
 
 /** Local rendering profile for host-mounted, display-only Markdown. Ordinary
  * transcript rendering (including SSR/static Streamdown) stays interactive. */
@@ -237,6 +238,7 @@ export function MarkdownCode(props: ComponentProps<"code"> & ExtraProps & { pass
 	const language = /language-([^\s]+)/.exec(className ?? "")?.[1] ?? "";
 	const meta = (node?.properties?.metastring as string | undefined) ?? "";
 	const source = codeSource(children);
+	if (language.toLowerCase() === "svg" && !passive) return <SvgMarkdownFence source={source} incomplete={incomplete} />;
 
 	// Remote documents use the same code presentation but never dispatch
 	// charts or third-party fence renderers.

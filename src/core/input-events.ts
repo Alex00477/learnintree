@@ -50,16 +50,21 @@ import {
 	pluginQuestionCallsOf,
 	pendingProblemDismissalOf,
 } from "./native-messages.ts";
+import { newProbeGroupAnswerResult } from "./native-messages.ts";
 import { QUESTION_TOOLS, toolQuestionKind } from "./pending.ts";
 import { isPluginQuestionJson, type JsonValue, type PluginQuestionOccurrence } from "./plugin-questions.ts";
 import { preparePluginProblemSubmissionImages, type PluginProblemSubmissionImages } from "./plugin-submissions.ts";
+import { parseProbeGroupAnswers, validateProbeGroupAnswers, type ProbeGroupAnswer, type ProbeGroupAnswerData } from "./contracts/probe.ts";
+import { parseProbeGroupInput } from "./tool-parts.ts";
 
 export type PluginQuestionAnswerInput = { type: "plugin-question-answer"; questionId: string; occurrence: PluginQuestionOccurrence; answer: JsonValue; thinking?: string; readingThinking?: string; images?: PluginSubmissionImages };
 export type PluginProblemSubmissionInput = { type: "plugin-problem-submission"; problemId: string; occurrence: PluginSubmissionOccurrence; submission: JsonValue; thinking?: string; images?: PluginProblemSubmissionImages };
 export type DismissPluginQuestionInput = { type: "dismiss-plugin-question"; questionId?: string; occurrence: PluginQuestionOccurrence };
+export type ProbeGroupAnswerInput = { type: "probe-group-answer"; toolCallId: string; occurrence: PluginSubmissionOccurrence; answers: ProbeGroupAnswer[] };
 
 /** One client-originated input event (the POST body's `input`). */
 export type ChatInput =
+	| ProbeGroupAnswerInput
 	| PluginQuestionAnswerInput
 	| PluginProblemSubmissionInput
 	| { type: "text"; text: string; images?: ImageContent[] }
@@ -241,6 +246,12 @@ export function parseChatInput(input: unknown): ChatInput {
 			const images = parseImageChannels(i.images);
 			return { type: "plugin-question-answer", questionId: i.questionId, occurrence: parsePluginQuestionOccurrence(i.occurrence), answer: i.answer, ...(i.thinking !== undefined ? { thinking: i.thinking as string } : {}), ...(i.readingThinking !== undefined ? { readingThinking: i.readingThinking as string } : {}), ...(images ? { images } : {}) };
 		}
+		case "probe-group-answer": {
+			if (typeof i.toolCallId !== "string" || !i.toolCallId) throw new ChatInputError("probe-group-answer requires toolCallId");
+			const answers = parseProbeGroupAnswers(i.answers);
+			if (!answers) throw new ChatInputError("probe-group-answer requires two to five valid understanding ratings");
+			return { type: "probe-group-answer", toolCallId: i.toolCallId, occurrence: parsePluginQuestionOccurrence(i.occurrence), answers };
+		}
 		case "text": {
 			const images = parseImages(i.images);
 			if (typeof i.text !== "string" || (!i.text.trim() && !images)) {
@@ -309,6 +320,18 @@ export function inputAppends(
 			throw new ChatInputError("Plugin problem submissions require canonical server validation");
 		case "plugin-question-answer":
 			throw new ChatInputError("Plugin question answers require canonical server validation");
+		case "probe-group-answer": {
+			const pending = danglingQuestionOf(record.messages);
+			if (!pending || pending.toolCallId !== input.toolCallId || pending.tool !== "probe_group") {
+				throw new ChatInputError("probe-group-answer targets no pending group");
+			}
+			const group = parseProbeGroupInput(pending.input);
+			if (!group) throw new ChatInputError("The pending probe group cannot be parsed");
+			const problem = validateProbeGroupAnswers(group.questions, input.answers);
+			if (problem) throw new ChatInputError(problem);
+			const answer: ProbeGroupAnswerData = { kind: "probe_group", answers: input.answers, answeredAt: new Date().toISOString() };
+			return [newProbeGroupAnswerResult(input.toolCallId, answer)];
+		}
 		case "text": {
 			const branchContext = record.branch && !branchContextWasAdded(record.messages)
 				? [newBranchContextMessage(branchPrompt(record.branch), record.branch)]
@@ -317,7 +340,7 @@ export function inputAppends(
 		}
 		case "answer": {
 			const pending = danglingQuestionOf(record.messages);
-			if (!pending || pending.toolCallId !== input.toolCallId) {
+			if (!pending || pending.toolCallId !== input.toolCallId || pending.tool === "probe_group") {
 				throw new ChatInputError("answer input targets no pending question call");
 			}
 			return [newAnswerResult(input.toolCallId, pending.tool, input.answer)];
@@ -357,18 +380,19 @@ export function inputAppends(
 /** Reusable post-await guard against canonical saved truth. Legacy text-only
  * callers retain their existing ID-based contract; fresh images require binding. */
 export function assertNativeSubmissionTarget(messages: readonly LhMessage[], input: ChatInput): void {
-	if (input.type !== "answer" && input.type !== "thinking") return;
+	if (input.type !== "answer" && input.type !== "probe-group-answer" && input.type !== "thinking") return;
 	const hasImages = input.type === "answer"
 		? Object.values(input.answer.images ?? {}).some(images => images?.length)
-		: !!input.images?.length;
+		: input.type === "thinking" ? !!input.images?.length : false;
 	if (!input.occurrence) {
-		if (hasImages) throw new ChatInputError("Image-bearing submissions require an exact occurrence");
+		if (hasImages || input.type === "probe-group-answer") throw new ChatInputError("This submission requires an exact occurrence");
 		return;
 	}
 	let occurrence: PluginSubmissionOccurrence | undefined;
-	if (input.type === "answer") {
+	if (input.type === "answer" || input.type === "probe-group-answer") {
 		const pending = questionCallsOf(messages).find(call => call.status === "answerable");
-		if (pending && pending.toolCallId === input.toolCallId) occurrence = {
+		if (pending && input.type === "answer" && pending.tool === "probe_group") throw new ChatInputError("Probe groups require a structured group answer");
+		if (pending && pending.toolCallId === input.toolCallId && (input.type !== "probe-group-answer" || pending.tool === "probe_group")) occurrence = {
 			messageId: pending.messageId, contentIndex: pending.contentIndex, toolCallId: pending.toolCallId, toolName: pending.tool,
 		};
 	} else {

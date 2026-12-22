@@ -1,0 +1,14 @@
+{
+  "name": "@learnharness/adaptive-review",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Adaptive cross-tree review and exam plugin for LearnHarness.",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

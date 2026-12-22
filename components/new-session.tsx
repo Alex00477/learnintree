@@ -22,13 +22,13 @@ const DOCK = "mx-auto w-full max-w-[46rem] px-4";
 export async function startDraftSession(
 	text: string,
 	fetchLike: typeof fetch,
-	mode?: "practice",
+	mode?: "practice" | "speed",
 	starter = new SessionStarter(),
 	settingsIdentity?: string,
 ): Promise<string | null> {
 	const title = text.trim();
 	if (!title) return null;
-	return starter.start(mode === "practice" ? { title, kind: "practice" } : { title }, fetchLike, settingsIdentity);
+	return starter.start(mode ? { title, kind: mode } : { title }, fetchLike, settingsIdentity);
 }
 
 export function DraftShell({
@@ -45,7 +45,7 @@ export function DraftShell({
 	onChange: (value: string) => void;
 	onSend: () => void;
 	startError?: boolean;
-	mode?: "teach" | "practice";
+	mode?: "teach" | "practice" | "speed";
 	setupCta?: ReactNode;
 }) {
 	const controller = useOptionalInteractionLayers();
@@ -78,8 +78,8 @@ export function DraftShell({
 						<Conversation className="h-full min-w-0 flex-1" initial="instant">
 							<ConversationContent className="min-h-full gap-0 p-0">
 								<ConversationEmptyState
-									title={mode === "practice" ? "新建练习会话" : "新建学习会话"}
-									description={mode === "practice" ? "练习 agent 会根据你描述的主题生成题目。" : "老师会先了解你对这个主题已有多少认识。"}
+									title={mode === "practice" ? "新建练习会话" : mode === "speed" ? "新建速学会话" : "新建学习会话"}
+									description={mode === "practice" ? "练习 agent 会根据你描述的主题生成题目。" : mode === "speed" ? "先了解你的基础，再制定计划并按计划连续推进。" : "老师会先了解你对这个主题已有多少认识。"}
 								/>
 							</ConversationContent>
 						</Conversation>
@@ -91,7 +91,7 @@ export function DraftShell({
 								<div data-attachment-composer="" className="pointer-events-auto overflow-hidden rounded-2xl border bg-card shadow-lg">
 									<Composer busy={busy} value={text} onChange={onChange} onSend={send} onStop={() => {}} canSend={text.trim().length > 0 || dictation.active}
 										inputRef={composerInputRef} autoFocus onEscape={dictation.active ? dictation.cancel : undefined}
-										placeholder={mode === "practice" ? "你想练习什么？" : "你想学习什么？"} />
+										placeholder={mode === "practice" ? "你想练习什么？" : mode === "speed" ? "你想快速学会什么？" : "你想学习什么？"} />
 								</div>
 								<StatsBar dictationSlot={<DictationBar dictation={dictation} />} turns={[]} />
 							</div>
@@ -106,7 +106,7 @@ export function DraftShell({
 	);
 }
 
-export function NewSession({ initialConfigured, mode = "teach" }: { initialConfigured: boolean; mode?: "teach" | "practice" }) {
+export function NewSession({ initialConfigured, mode = "teach" }: { initialConfigured: boolean; mode?: "teach" | "practice" | "speed" }) {
 	const router = useRouter();
 	const [text, setText] = useState("");
 	const textRef = useRef("");
@@ -126,7 +126,7 @@ export function NewSession({ initialConfigured, mode = "teach" }: { initialConfi
 		startingRef.current = true;
 		setBusy(true);
 		setStartError(false);
-		void startDraftSession(draft, fetch, mode === "practice" ? "practice" : undefined, starterRef.current, JSON.stringify(catalog?.slots.strong))
+		void startDraftSession(draft, fetch, mode === "teach" ? undefined : mode, starterRef.current, JSON.stringify(catalog?.slots.strong))
 			.then((target) => { if (target) router.push(target); else { startingRef.current = false; setBusy(false); } })
 			.catch(() => { startingRef.current = false; setBusy(false); setStartError(true); });
 	}, [router, configured, zeroKeys, catalog, mode]);

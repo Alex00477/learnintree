@@ -14,8 +14,9 @@ import type { PlanNodeStatus, PlanTree } from "./plan.ts";
 
 /** Session kind: teach is the default when a saved record omits kind.
  * Practice uses the adaptive-practice agent without teaching extraction or
- * graph writes. Reading an absent kind does not require a record migration. */
-export type ChatKind = "teach" | "practice";
+ * graph writes. Speed keeps the probe→plan→teach arc but skips model-authored
+ * prediction/check questions. Reading an absent kind needs no migration. */
+export type ChatKind = "teach" | "practice" | "speed";
 
 /** A real conversation branch. Branches are ordinary chat records with a
  * copied history prefix; after creation, parent and child histories diverge.
